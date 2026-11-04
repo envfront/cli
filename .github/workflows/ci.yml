@@ -1,0 +1,74 @@
+name: ci
+
+# The CLI imports pkg/bundle and pkg/keys from the backend repo through a
+# `replace ../frontend-env/backend` directive until that module is tagged, so
+# both repos are checked out side by side under the workspace.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: frontend-env-cli
+      - uses: actions/checkout@v4
+        with:
+          repository: feenv/frontend-env
+          path: frontend-env
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: frontend-env-cli/go.mod
+          cache-dependency-path: frontend-env-cli/go.sum
+      - name: gofmt
+        working-directory: frontend-env-cli
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - name: vet
+        working-directory: frontend-env-cli
+        run: go vet ./...
+      - name: test
+        working-directory: frontend-env-cli
+        run: go test -count=1 ./...
+      - name: build
+        working-directory: frontend-env-cli
+        run: go build -o bin/feenv ./cmd/feenv && ./bin/feenv --version
+
+  snapshot:
+    # Validates .goreleaser.yaml and the cross-platform build without publishing.
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: frontend-env-cli
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: feenv/frontend-env
+          path: frontend-env
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: frontend-env-cli/go.mod
+          cache-dependency-path: frontend-env-cli/go.sum
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          workdir: frontend-env-cli
+          args: release --snapshot --clean
+      - uses: actions/upload-artifact@v4
+        with:
+          name: feenv-snapshot
+          path: frontend-env-cli/dist/*.tar.gz
+          retention-days: 7

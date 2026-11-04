@@ -1,0 +1,42 @@
+version: 2
+project_name: feenv
+before:
+  hooks:
+    - go mod tidy
+builds:
+  - id: feenv
+    main: ./cmd/feenv
+    binary: feenv
+    env: [CGO_ENABLED=0]
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X github.com/feenv/frontend-env-cli/internal/cli.Version={{.Version}}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    flags: [-trimpath]
+archives:
+  - id: default
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+brews:
+  - repository:
+      owner: feenv
+      name: homebrew-tap
+      # Pushing the formula needs HOMEBREW_TAP_TOKEN; without it the formula
+      # is still rendered into dist/ but not uploaded.
+      token: "{{ envOrDefault \"HOMEBREW_TAP_TOKEN\" \"\" }}"
+    skip_upload: "{{ if envOrDefault \"HOMEBREW_TAP_TOKEN\" \"\" }}false{{ else }}true{{ end }}"
+    homepage: https://feenv.dev
+    description: Signed runtime env for frontends
+    license: MIT
+    test:
+      system: "#{bin}/feenv --version"
+release:
+  draft: true
+  prerelease: auto
