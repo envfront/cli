@@ -4,6 +4,7 @@ import (
 	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/hex"
+	"strings"
 	"testing"
 	"time"
 
@@ -54,8 +55,9 @@ func TestBuildPayloadAndSign(t *testing.T) {
 	if p.Version != 1 || p.Prev != nil || p.ExpiresAt != nil || p.IssuedAt != now.Unix() {
 		t.Fatalf("genesis payload wrong: %+v", p)
 	}
-	p2 := BuildPayload("prj_x", "production", 4, "sha256:ab", kid, nil, now, 7)
-	if p2.Version != 5 || p2.Prev == nil || *p2.Prev != "sha256:ab" || p2.ExpiresAt == nil || *p2.ExpiresAt != now.Unix()+7*86400 || p2.Values == nil {
+	prevOK := "sha256:" + strings.Repeat("ab", 32) // prev must be sha256:<64 hex> (hardening #30)
+	p2 := BuildPayload("prj_x", "production", 4, prevOK, kid, nil, now, 7)
+	if p2.Version != 5 || p2.Prev == nil || *p2.Prev != prevOK || p2.ExpiresAt == nil || *p2.ExpiresAt != now.Unix()+7*86400 || p2.Values == nil {
 		t.Fatalf("next payload wrong: %+v", p2)
 	}
 	env, raw, err := Sign(priv, p2)
