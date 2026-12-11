@@ -12,12 +12,12 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/feenv/frontend-env-cli/internal/api"
-	"github.com/feenv/frontend-env-cli/internal/audit"
-	"github.com/feenv/frontend-env-cli/internal/config"
-	"github.com/feenv/frontend-env-cli/internal/dotenv"
-	"github.com/feenv/frontend-env-cli/internal/publish"
-	"github.com/feenv/frontend-env/backend/pkg/bundle"
+	"github.com/envfront/bundle"
+	"github.com/envfront/cli/internal/api"
+	"github.com/envfront/cli/internal/audit"
+	"github.com/envfront/cli/internal/config"
+	"github.com/envfront/cli/internal/dotenv"
+	"github.com/envfront/cli/internal/publish"
 	"github.com/spf13/cobra"
 )
 
@@ -74,9 +74,9 @@ func (a *App) cmdPull() *cobra.Command {
 		},
 	}
 	f := cmd.Flags()
-	f.StringVar(&env, "env", "", "environment slug (default: feenv.json environments.default)")
+	f.StringVar(&env, "env", "", "environment slug (default: envfront.json environments.default)")
 	f.StringVar(&format, "format", "env", "env|json")
-	f.StringVarP(&out, "out", "o", "", "write to file (e.g. .env.feenv) instead of stdout")
+	f.StringVarP(&out, "out", "o", "", "write to file (e.g. .env.envfront) instead of stdout")
 	f.StringVar(&envFile, "env-file", "", "alias of --out")
 	f.StringVar(&prefix, "prefix", "", "prefix keys in env output (e.g. VITE_)")
 	f.BoolVar(&rejectStale, "reject-stale", false, "exit 2 when the release is past its expires_at")
@@ -119,7 +119,7 @@ func (a *App) cmdPush() *cobra.Command {
 				}
 				return err
 			}
-			fmt.Fprintf(a.Err, "draft updated: %d values (%s). Publish with `feenv publish --env %s`.\n", len(d.Values), env, env)
+			fmt.Fprintf(a.Err, "draft updated: %d values (%s). Publish with `envfront publish --env %s`.\n", len(d.Values), env, env)
 			return nil
 		},
 	}
@@ -207,7 +207,7 @@ func (a *App) latestValues(ctx context.Context, c *api.Client, cfg *config.Confi
 	if err != nil {
 		return nil, err
 	}
-	fmt.Fprintln(a.Err, a.UI.Yellow("warning: feenv.json has no publicKeys; latest release not verified"))
+	fmt.Fprintln(a.Err, a.UI.Yellow("warning: envfront.json has no publicKeys; latest release not verified"))
 	return p.Values, nil
 }
 
@@ -368,7 +368,7 @@ func (a *App) cmdVerify() *cobra.Command {
 	var pubKeys []string
 	cmd := &cobra.Command{
 		Use:   "verify <envelope.json>",
-		Short: "Verify an envelope file offline against feenv.json public keys",
+		Short: "Verify an envelope file offline against envfront.json public keys",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			b, err := os.ReadFile(args[0])
@@ -390,7 +390,7 @@ func (a *App) cmdVerify() *cobra.Command {
 				}
 			} else {
 				if cfg == nil {
-					return errors.New("no feenv.json found; pass --public-key")
+					return errors.New("no envfront.json found; pass --public-key")
 				}
 				if ks, err = cfg.KeySet(); err != nil {
 					return err
@@ -422,10 +422,10 @@ func (a *App) cmdVerify() *cobra.Command {
 		},
 	}
 	f := cmd.Flags()
-	f.StringVar(&project, "project", "", "expected project id (default: feenv.json)")
-	f.StringVar(&env, "env", "", "expected environment (default: feenv.json)")
+	f.StringVar(&project, "project", "", "expected project id (default: envfront.json)")
+	f.StringVar(&env, "env", "", "expected environment (default: envfront.json)")
 	f.BoolVar(&noCheck, "no-check", false, "only check the signature, not project/env/time")
-	f.StringArrayVar(&pubKeys, "public-key", nil, "trusted public key (repeatable) instead of feenv.json")
+	f.StringArrayVar(&pubKeys, "public-key", nil, "trusted public key (repeatable) instead of envfront.json")
 	return cmd
 }
 
@@ -447,7 +447,7 @@ func (a *App) cmdAudit() *cobra.Command {
 				return err
 			}
 			if n := len(cfg.RetiredPublicKeys); n > 0 {
-				fmt.Fprintf(a.Err, "note: %d retired key(s) from feenv.json accepted for historical releases only\n", n)
+				fmt.Fprintf(a.Err, "note: %d retired key(s) from envfront.json accepted for historical releases only\n", n)
 			}
 			home, err := a.home()
 			if err != nil {
@@ -508,7 +508,7 @@ func (a *App) cmdRun() *cobra.Command {
 			fmt.Fprintf(a.Err, "%s v%d (%d values%s)\n", a.UI.Green("verified"), v.Payload.Version, len(v.Payload.Values), prefixNote(prefix))
 			child := exec.Command(args[0], args[1:]...)
 			child.Stdin, child.Stdout, child.Stderr = os.Stdin, a.Out, a.Err
-			child.Env = append(os.Environ(), "FEENV_VERSION="+fmt.Sprint(v.Payload.Version), "FEENV_HASH="+v.Hash)
+			child.Env = append(os.Environ(), "ENVFRONT_VERSION="+fmt.Sprint(v.Payload.Version), "ENVFRONT_HASH="+v.Hash)
 			for k, val := range v.Payload.Values {
 				child.Env = append(child.Env, prefix+k+"="+val)
 			}

@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/feenv/frontend-env-cli/internal/audit"
-	"github.com/feenv/frontend-env-cli/internal/publish"
-	"github.com/feenv/frontend-env/backend/pkg/bundle"
-	"github.com/feenv/frontend-env/backend/pkg/keys"
+	"github.com/envfront/bundle"
+	"github.com/envfront/bundle/keys"
+	"github.com/envfront/cli/internal/audit"
+	"github.com/envfront/cli/internal/publish"
 )
 
 type harness struct {
@@ -31,7 +31,7 @@ func newHarness(t *testing.T) *harness {
 	cwd := t.TempDir()
 	home := t.TempDir()
 	h := &harness{t: t, f: f, cwd: cwd, home: home, in: &bytes.Buffer{}, env: map[string]string{
-		"FEENV_HOME": home, "FEENV_KEYSTORE": "file", "FEENV_TOKEN": "feenv_pat_test", "NO_COLOR": "1",
+		"ENVFRONT_HOME": home, "ENVFRONT_KEYSTORE": "file", "ENVFRONT_TOKEN": "envfront_pat_test", "NO_COLOR": "1",
 	}}
 	h.writeConfig()
 	return h
@@ -43,7 +43,7 @@ func (h *harness) writeConfig() {
 		"publicKeys": []string{h.f.pubKey()}, "baseUrl": h.f.srv.URL, "cdnUrl": h.f.srv.URL,
 	}
 	b, _ := json.Marshal(cfg)
-	if err := os.WriteFile(filepath.Join(h.cwd, "feenv.json"), b, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(h.cwd, "envfront.json"), b, 0o644); err != nil {
 		h.t.Fatal(err)
 	}
 }
@@ -63,14 +63,14 @@ func (h *harness) mustRun(args ...string) (string, string) {
 	h.t.Helper()
 	code, out, errs := h.run(args...)
 	if code != 0 {
-		h.t.Fatalf("feenv %s: exit %d\nstdout: %s\nstderr: %s", strings.Join(args, " "), code, out, errs)
+		h.t.Fatalf("envfront %s: exit %d\nstdout: %s\nstderr: %s", strings.Join(args, " "), code, out, errs)
 	}
 	return out, errs
 }
 
 func TestPublishWithSigningKeyEnv(t *testing.T) {
 	h := newHarness(t)
-	h.env["FEENV_SIGNING_KEY"] = publish.EncodeSeed(h.f.priv)
+	h.env["ENVFRONT_SIGNING_KEY"] = publish.EncodeSeed(h.f.priv)
 	h.f.draft.Values = map[string]string{"API_URL": "https://api.example.com", "FEATURE_X": "true"}
 
 	out, _ := h.mustRun("publish", "--env", "production", "-y")
@@ -110,9 +110,9 @@ func TestPublishWithSigningKeyEnv(t *testing.T) {
 	}
 	// wrong key is rejected client-side before posting
 	other := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{9}, 32))
-	h.env["FEENV_SIGNING_KEY"] = publish.EncodeSeed(other)
+	h.env["ENVFRONT_SIGNING_KEY"] = publish.EncodeSeed(other)
 	code, _, errs := h.run("publish", "-y")
-	if code != 1 || !strings.Contains(errs, "FEENV_SIGNING_KEY is k_") {
+	if code != 1 || !strings.Contains(errs, "ENVFRONT_SIGNING_KEY is k_") {
 		t.Fatalf("expected kid mismatch, got %d %s", code, errs)
 	}
 }
@@ -120,22 +120,22 @@ func TestPublishWithSigningKeyEnv(t *testing.T) {
 func TestPublishViaGrantAndPassphrase(t *testing.T) {
 	h := newHarness(t)
 	h.f.setupUserKey("hunter2 hunter2")
-	h.env["FEENV_PASSPHRASE"] = "hunter2 hunter2"
+	h.env["ENVFRONT_PASSPHRASE"] = "hunter2 hunter2"
 	h.f.draft.Values = map[string]string{"A": "1"}
 	h.mustRun("publish", "-y")
 	if len(h.f.rels) != 1 || h.f.rels[0].Kid != h.f.kid() {
 		t.Fatal("release not created via grant path")
 	}
 	// wrong passphrase
-	h.env["FEENV_PASSPHRASE"] = "nope nope nope"
+	h.env["ENVFRONT_PASSPHRASE"] = "nope nope nope"
 	code, _, errs := h.run("publish", "-y")
 	if code != 1 || !strings.Contains(errs, "wrong passphrase") {
 		t.Fatalf("got %d %s", code, errs)
 	}
 	// unlock caches the key; then publish works without passphrase env
-	h.env["FEENV_PASSPHRASE"] = "hunter2 hunter2"
+	h.env["ENVFRONT_PASSPHRASE"] = "hunter2 hunter2"
 	h.mustRun("unlock", "--ttl", "1m")
-	delete(h.env, "FEENV_PASSPHRASE")
+	delete(h.env, "ENVFRONT_PASSPHRASE")
 	h.f.draft.Values = map[string]string{"A": "2"}
 	h.mustRun("publish", "-y")
 	if len(h.f.rels) != 2 {
@@ -159,7 +159,7 @@ func TestPullVerifiesAndRejectsTamper(t *testing.T) {
 	if !strings.Contains(out, `"version": 1`) {
 		t.Fatal(out)
 	}
-	outFile := filepath.Join(h.cwd, ".env.feenv")
+	outFile := filepath.Join(h.cwd, ".env.envfront")
 	h.mustRun("pull", "-o", outFile)
 	if b, _ := os.ReadFile(outFile); string(b) != "API_URL=https://a\nFLAG=on\n" {
 		t.Fatal(string(b))
@@ -300,7 +300,7 @@ func TestPushDiffReleases(t *testing.T) {
 
 func TestLoginWhoamiInit(t *testing.T) {
 	h := newHarness(t)
-	delete(h.env, "FEENV_TOKEN")
+	delete(h.env, "ENVFRONT_TOKEN")
 	code, _, errs := h.run("whoami")
 	if code != 1 || !strings.Contains(errs, "not logged in") {
 		t.Fatalf("got %d %s", code, errs)
@@ -315,13 +315,13 @@ func TestLoginWhoamiInit(t *testing.T) {
 	}
 	// init into a fresh dir, non-interactive with flags
 	h.cwd = t.TempDir()
-	h.env["FEENV_CDN_URL"] = h.f.srv.URL + "/cdn"
+	h.env["ENVFRONT_CDN_URL"] = h.f.srv.URL + "/cdn"
 	h.mustRun("init", "--api", h.f.srv.URL, "--org", "acme", "--team", "default", "--project", "web", "--env", "staging")
-	b, _ := os.ReadFile(filepath.Join(h.cwd, "feenv.json"))
+	b, _ := os.ReadFile(filepath.Join(h.cwd, "envfront.json"))
 	var cfg map[string]any
 	json.Unmarshal(b, &cfg)
 	if cfg["projectId"] != "prj_01TEST" || cfg["environments"].(map[string]any)["default"] != "staging" || cfg["cdnUrl"] != h.f.srv.URL+"/cdn" {
-		t.Fatalf("feenv.json: %s", b)
+		t.Fatalf("envfront.json: %s", b)
 	}
 	if keys := cfg["publicKeys"].([]any); len(keys) != 1 || keys[0] != h.f.pubKey() {
 		t.Fatalf("publicKeys: %v", keys)
@@ -334,7 +334,7 @@ func TestLoginWhoamiInit(t *testing.T) {
 
 func TestKeySetupGenGrantExport(t *testing.T) {
 	h := newHarness(t)
-	h.env["FEENV_PASSPHRASE"] = "a long passphrase"
+	h.env["ENVFRONT_PASSPHRASE"] = "a long passphrase"
 	out, _ := h.mustRun("key", "setup")
 	if !strings.Contains(out, "RECOVERY KEY") || h.f.userKey == nil {
 		t.Fatal(out)
@@ -356,7 +356,7 @@ func TestKeySetupGenGrantExport(t *testing.T) {
 		t.Fatalf("got %d %s", code, errs)
 	}
 
-	// gen: registers a new key, self-grant unwrappable by our user key, feenv.json updated
+	// gen: registers a new key, self-grant unwrappable by our user key, envfront.json updated
 	out, _ = h.mustRun("key", "gen", "--activate", "--json")
 	var gen struct {
 		Kid       string `json:"kid"`
@@ -376,9 +376,9 @@ func TestKeySetupGenGrantExport(t *testing.T) {
 	if newKid != h.f.addedKeys[0].Kid {
 		t.Fatal("self grant seed does not match registered kid")
 	}
-	b, _ := os.ReadFile(filepath.Join(h.cwd, "feenv.json"))
+	b, _ := os.ReadFile(filepath.Join(h.cwd, "envfront.json"))
 	if !strings.Contains(string(b), h.f.addedKeys[0].Pub) {
-		t.Fatal("feenv.json not updated with new public key")
+		t.Fatal("envfront.json not updated with new public key")
 	}
 
 	// publish with the new key through the grant path
@@ -406,7 +406,7 @@ func TestKeySetupGenGrantExport(t *testing.T) {
 		t.Fatalf("got %d %s", code, errs)
 	}
 
-	// export prints the seed usable as FEENV_SIGNING_KEY
+	// export prints the seed usable as ENVFRONT_SIGNING_KEY
 	out, _ = h.mustRun("key", "export")
 	priv, err := publish.ParseSigningKey(strings.TrimSpace(out))
 	if err != nil || !bytes.Equal(priv.Seed(), seed) {
@@ -422,7 +422,7 @@ func TestKeySetupGenGrantExport(t *testing.T) {
 func TestRunInjectsEnv(t *testing.T) {
 	h := newHarness(t)
 	h.f.publishDirect(map[string]string{"API_URL": "https://run.example"})
-	out, _ := h.mustRun("run", "--prefix", "VITE_", "--", "sh", "-c", "echo $VITE_API_URL $FEENV_VERSION")
+	out, _ := h.mustRun("run", "--prefix", "VITE_", "--", "sh", "-c", "echo $VITE_API_URL $ENVFRONT_VERSION")
 	if strings.TrimSpace(out) != "https://run.example 1" {
 		t.Fatalf("got %q", out)
 	}
@@ -434,9 +434,9 @@ func TestRunInjectsEnv(t *testing.T) {
 
 func TestNoConfig(t *testing.T) {
 	h := newHarness(t)
-	os.Remove(filepath.Join(h.cwd, "feenv.json"))
+	os.Remove(filepath.Join(h.cwd, "envfront.json"))
 	code, _, errs := h.run("pull")
-	if code != 1 || !strings.Contains(errs, "feenv.json not found") {
+	if code != 1 || !strings.Contains(errs, "envfront.json not found") {
 		t.Fatalf("got %d %s", code, errs)
 	}
 }

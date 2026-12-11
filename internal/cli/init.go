@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/feenv/frontend-env-cli/internal/api"
-	"github.com/feenv/frontend-env-cli/internal/config"
+	"github.com/envfront/cli/internal/api"
+	"github.com/envfront/cli/internal/config"
 	"github.com/spf13/cobra"
 )
 
@@ -17,7 +17,7 @@ func (a *App) cmdInit() *cobra.Command {
 	var force bool
 	cmd := &cobra.Command{
 		Use:   "init",
-		Short: "Link this directory to a project: writes feenv.json",
+		Short: "Link this directory to a project: writes envfront.json",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
 			path := filepath.Join(a.Cwd, config.FileName)
@@ -95,7 +95,7 @@ func (a *App) cmdInit() *cobra.Command {
 			}
 			fmt.Fprintf(a.Err, "Wrote %s (project %s, env %s, %d public key(s), publish via %s). Commit it: publicKeys is your trust anchor.\n", path, proj.ID, e.Slug, len(cfg.PublicKeys), proj.PublishVia)
 			if len(cfg.PublicKeys) == 0 {
-				fmt.Fprintln(a.Err, "warning: project has no active signing key yet; run `feenv key gen --activate`")
+				fmt.Fprintln(a.Err, "warning: project has no active signing key yet; run `envfront key gen --activate`")
 			}
 			return nil
 		},
@@ -105,7 +105,7 @@ func (a *App) cmdInit() *cobra.Command {
 	f.StringVar(&team, "team", "", "team id or slug")
 	f.StringVar(&project, "project", "", "project id (prj_...) or slug")
 	f.StringVar(&env, "env", "", "default environment slug")
-	f.BoolVar(&force, "force", false, "overwrite existing feenv.json")
+	f.BoolVar(&force, "force", false, "overwrite existing envfront.json")
 	return cmd
 }
 

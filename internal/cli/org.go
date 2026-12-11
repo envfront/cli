@@ -8,8 +8,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/feenv/frontend-env-cli/internal/api"
-	"github.com/feenv/frontend-env-cli/internal/config"
+	"github.com/envfront/cli/internal/api"
+	"github.com/envfront/cli/internal/config"
 	"github.com/spf13/cobra"
 )
 

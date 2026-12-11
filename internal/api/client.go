@@ -1,5 +1,5 @@
-// Package api is the HTTP client for the feenv management API and the public
-// delivery (CDN) endpoints. It follows frontend-env-plan/10-api-contract.md.
+// Package api is the HTTP client for the envfront management API and the public
+// delivery (CDN) endpoints. It follows plan/10-api-contract.md.
 package api
 
 import (
@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/feenv/frontend-env/backend/pkg/bundle"
+	"github.com/envfront/bundle"
 )
 
 // Error is a management API error response.
@@ -59,7 +59,7 @@ func New(baseURL, token string, hc *http.Client) *Client {
 	if hc == nil {
 		hc = &http.Client{Timeout: 30 * time.Second}
 	}
-	return &Client{BaseURL: strings.TrimRight(baseURL, "/"), Token: token, HTTP: hc, UserAgent: "feenv-cli"}
+	return &Client{BaseURL: strings.TrimRight(baseURL, "/"), Token: token, HTTP: hc, UserAgent: "envfront-cli"}
 }
 
 // Do performs a JSON request. in may be nil; out may be nil.
@@ -491,7 +491,7 @@ func (c *CDN) get(ctx context.Context, path string, out any) error {
 		return err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "feenv-cli")
+	req.Header.Set("User-Agent", "envfront-cli")
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
 		return fmt.Errorf("GET %s: %w", path, err)

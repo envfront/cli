@@ -1,10 +1,10 @@
-// Command feenv is the frontend-env CLI.
+// Command envfront is the envfront CLI.
 package main
 
 import (
 	"os"
 
-	"github.com/feenv/frontend-env-cli/internal/cli"
+	"github.com/envfront/cli/internal/cli"
 )
 
 func main() {

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/feenv/frontend-env-cli/internal/api"
-	"github.com/feenv/frontend-env-cli/internal/keystore"
+	"github.com/envfront/cli/internal/api"
+	"github.com/envfront/cli/internal/keystore"
 	"github.com/spf13/cobra"
 )
 
@@ -47,13 +47,13 @@ func (a *App) cmdLogin() *cobra.Command {
 					}
 					if errors.Is(err, api.ErrDevicePending) {
 						if a.Now().After(deadline) {
-							return errors.New("device code expired; run `feenv login` again")
+							return errors.New("device code expired; run `envfront login` again")
 						}
 						a.Sleep(interval)
 						continue
 					}
 					if errors.Is(err, api.ErrDeviceExpired) {
-						return errors.New("device code expired; run `feenv login` again")
+						return errors.New("device code expired; run `envfront login` again")
 					}
 					return err
 				}

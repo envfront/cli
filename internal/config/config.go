@@ -1,4 +1,4 @@
-// Package config loads and saves feenv.json.
+// Package config loads and saves envfront.json.
 package config
 
 import (
@@ -8,23 +8,23 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/feenv/frontend-env/backend/pkg/bundle"
+	"github.com/envfront/bundle"
 )
 
 const (
-	FileName      = "feenv.json"
+	FileName      = "envfront.json"
 	DefaultAPIURL = "https://api.envfront.app"
 	DefaultCDNURL = "https://cdn.envfront.app"
 )
 
-var ErrNotFound = errors.New("feenv.json not found (run `feenv init`)")
+var ErrNotFound = errors.New("envfront.json not found (run `envfront init`)")
 
 // Config is the committed project config. publicKeys is the SDK trust anchor.
 type Config struct {
 	ProjectID    string            `json:"projectId"`
 	Environments map[string]string `json:"environments"`
 	PublicKeys   []string          `json:"publicKeys"`
-	// RetiredPublicKeys are former signing keys kept only so `feenv audit`
+	// RetiredPublicKeys are former signing keys kept only so `envfront audit`
 	// can verify historical releases offline. The SDK never trusts them.
 	RetiredPublicKeys []string `json:"retiredPublicKeys,omitempty"`
 	BaseURL           string   `json:"baseUrl,omitempty"`
@@ -37,7 +37,7 @@ type Config struct {
 	Path string `json:"-"`
 }
 
-// Find searches start and its parents for feenv.json.
+// Find searches start and its parents for envfront.json.
 func Find(start string) (*Config, error) {
 	dir, err := filepath.Abs(start)
 	if err != nil {
@@ -96,7 +96,7 @@ func (c *Config) DefaultEnv() string {
 // KeySet parses publicKeys.
 func (c *Config) KeySet() (bundle.KeySet, error) {
 	if len(c.PublicKeys) == 0 {
-		return nil, errors.New("feenv.json has no publicKeys; run `feenv init` or add the project's public key")
+		return nil, errors.New("envfront.json has no publicKeys; run `envfront init` or add the project's public key")
 	}
 	return bundle.NewKeySet(c.PublicKeys...)
 }
@@ -104,7 +104,7 @@ func (c *Config) KeySet() (bundle.KeySet, error) {
 // AuditKeySet parses publicKeys plus retiredPublicKeys (history only).
 func (c *Config) AuditKeySet() (bundle.KeySet, error) {
 	if len(c.PublicKeys) == 0 {
-		return nil, errors.New("feenv.json has no publicKeys; run `feenv init` or add the project's public key")
+		return nil, errors.New("envfront.json has no publicKeys; run `envfront init` or add the project's public key")
 	}
 	all := append(append([]string{}, c.PublicKeys...), c.RetiredPublicKeys...)
 	return bundle.NewKeySet(all...)

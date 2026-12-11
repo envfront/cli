@@ -1,6 +1,6 @@
-// Package webhook signs and verifies feenv webhook deliveries.
+// Package webhook signs and verifies envfront webhook deliveries.
 //
-// Header: X-Feenv-Signature: t=<unix>,v1=<hex hmac-sha256(secret, "<t>.<body>")>
+// Header: X-Envfront-Signature: t=<unix>,v1=<hex hmac-sha256(secret, "<t>.<body>")>
 // Receivers must reject deliveries whose timestamp is outside the tolerance
 // window (default 5 minutes) to blunt replays.
 package webhook
@@ -17,7 +17,7 @@ import (
 )
 
 // Header is the HTTP header carrying the signature.
-const Header = "X-Feenv-Signature"
+const Header = "X-Envfront-Signature"
 
 // DefaultTolerance is the accepted clock drift between sender and receiver.
 const DefaultTolerance = 5 * time.Minute

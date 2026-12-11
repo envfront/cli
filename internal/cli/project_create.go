@@ -10,10 +10,10 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/feenv/frontend-env-cli/internal/api"
-	"github.com/feenv/frontend-env-cli/internal/config"
-	"github.com/feenv/frontend-env/backend/pkg/bundle"
-	"github.com/feenv/frontend-env/backend/pkg/keys"
+	"github.com/envfront/bundle"
+	"github.com/envfront/bundle/keys"
+	"github.com/envfront/cli/internal/api"
+	"github.com/envfront/cli/internal/config"
 	"github.com/spf13/cobra"
 )
 
@@ -48,8 +48,8 @@ func (a *App) cmdProjectCreate() *cobra.Command {
 user key (self-grant) and registers only the public half. The server never
 sees the private key.
 
-Needs your user key (feenv key setup; passphrase or feenv unlock) and a token
-with the admin scope: feenv login tokens have it, org tokens must be created
+Needs your user key (envfront key setup; passphrase or envfront unlock) and a token
+with the admin scope: envfront login tokens have it, org tokens must be created
 with scopes read,write,publish,admin by an org admin.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -152,7 +152,7 @@ with scopes read,write,publish,admin by an org admin.`,
 			if written != "" {
 				fmt.Fprintf(a.Err, "Wrote %s. Commit it: publicKeys is your trust anchor.\n", written)
 			} else {
-				fmt.Fprintf(a.Err, "Next: in your app directory run `feenv init --project %s`\n", proj.ID)
+				fmt.Fprintf(a.Err, "Next: in your app directory run `envfront init --project %s`\n", proj.ID)
 			}
 			return nil
 		},
@@ -162,7 +162,7 @@ with scopes read,write,publish,admin by an org admin.`,
 	f.StringVar(&team, "team", "", "team id or slug (default: the org's only team)")
 	f.StringVar(&name, "name", "", "project name (required)")
 	f.StringVar(&slug, "slug", "", "project slug (default: derived from the name)")
-	f.BoolVar(&doInit, "init", false, "also write feenv.json in the current directory")
-	f.BoolVar(&force, "force", false, "with --init: overwrite an existing feenv.json")
+	f.BoolVar(&doInit, "init", false, "also write envfront.json in the current directory")
+	f.BoolVar(&force, "force", false, "with --init: overwrite an existing envfront.json")
 	return cmd
 }

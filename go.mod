@@ -1,9 +1,9 @@
-module github.com/feenv/frontend-env-cli
+module github.com/envfront/cli
 
 go 1.27
 
 require (
-	github.com/feenv/frontend-env/backend v0.0.0
+	github.com/envfront/bundle v0.1.0
 	github.com/spf13/cobra v1.10.2
 	github.com/zalando/go-keyring v0.2.8
 	golang.org/x/term v0.47.0
@@ -17,5 +17,3 @@ require (
 	golang.org/x/crypto v0.58.0 // indirect
 	golang.org/x/sys v0.49.0 // indirect
 )
-
-replace github.com/feenv/frontend-env/backend => ../frontend-env/backend

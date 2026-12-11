@@ -1,10 +1,10 @@
-BIN := bin/feenv
+BIN := bin/envfront
 VERSION ?= dev
 
 .PHONY: build test vet fmt lint install snapshot
 
 build:
-	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/feenv/frontend-env-cli/internal/cli.Version=$(VERSION)" -o $(BIN) ./cmd/feenv
+	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/envfront/cli/internal/cli.Version=$(VERSION)" -o $(BIN) ./cmd/envfront
 
 test:
 	go test ./...
@@ -19,7 +19,7 @@ lint: vet
 	@test -z "$$(gofmt -l .)" || (echo "gofmt: files need formatting" && gofmt -l . && exit 1)
 
 install:
-	go install -ldflags "-X github.com/feenv/frontend-env-cli/internal/cli.Version=$(VERSION)" ./cmd/feenv
+	go install -ldflags "-X github.com/envfront/cli/internal/cli.Version=$(VERSION)" ./cmd/envfront
 
 snapshot:
 	goreleaser release --snapshot --clean

@@ -9,22 +9,22 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/feenv/frontend-env-cli/internal/api"
-	"github.com/feenv/frontend-env-cli/internal/config"
-	"github.com/feenv/frontend-env/backend/pkg/bundle"
-	"github.com/feenv/frontend-env/backend/pkg/keys"
+	"github.com/envfront/bundle"
+	"github.com/envfront/bundle/keys"
+	"github.com/envfront/cli/internal/api"
+	"github.com/envfront/cli/internal/config"
 )
 
 func TestProjectCreate(t *testing.T) {
 	h := newHarness(t)
 	h.f.setupUserKey("create pass phrase")
-	h.env["FEENV_PASSPHRASE"] = "create pass phrase"
-	h.cwd = t.TempDir() // no feenv.json here
+	h.env["ENVFRONT_PASSPHRASE"] = "create pass phrase"
+	h.cwd = t.TempDir() // no envfront.json here
 
 	// without a user key the command refuses before touching the API
 	saved := h.f.userKey
 	h.f.userKey = nil
-	if code, _, errs := h.run("project", "create", "--org", "acme", "--name", "My App", "--api", h.f.srv.URL); code != 1 || !strings.Contains(errs, "feenv key setup") {
+	if code, _, errs := h.run("project", "create", "--org", "acme", "--name", "My App", "--api", h.f.srv.URL); code != 1 || !strings.Contains(errs, "envfront key setup") {
 		t.Fatalf("got %d %s", code, errs)
 	}
 	h.f.userKey = saved
@@ -52,15 +52,15 @@ func TestProjectCreate(t *testing.T) {
 	if !strings.Contains(out, "created project prj_NEW1") || !strings.Contains(out, "kid:         "+req.SigningKey.Kid) || !strings.Contains(out, "active:      true") {
 		t.Fatalf("output: %s", out)
 	}
-	// --init wrote feenv.json with the trust anchor and the publish mode
-	cfg, err := config.Load(filepath.Join(h.cwd, "feenv.json"))
+	// --init wrote envfront.json with the trust anchor and the publish mode
+	cfg, err := config.Load(filepath.Join(h.cwd, "envfront.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if cfg.ProjectID != "prj_NEW1" || len(cfg.PublicKeys) != 1 || cfg.PublicKeys[0] != req.SigningKey.Pub || cfg.PublishVia != "dashboard" || cfg.DefaultEnv() != "production" || cfg.BaseURL != h.f.srv.URL {
-		t.Fatalf("feenv.json: %+v", cfg)
+		t.Fatalf("envfront.json: %+v", cfg)
 	}
-	if !strings.Contains(errs, "Wrote "+filepath.Join(h.cwd, "feenv.json")) {
+	if !strings.Contains(errs, "Wrote "+filepath.Join(h.cwd, "envfront.json")) {
 		t.Fatal(errs)
 	}
 	// a second --init refuses to overwrite unless --force
@@ -71,14 +71,14 @@ func TestProjectCreate(t *testing.T) {
 		t.Fatal("refusal must happen before the API call")
 	}
 	h.mustRun("project", "create", "--org", "acme", "--name", "Other", "--slug", "other-app", "--init", "--force")
-	cfg, _ = config.Load(filepath.Join(h.cwd, "feenv.json"))
+	cfg, _ = config.Load(filepath.Join(h.cwd, "envfront.json"))
 	if cfg.ProjectID != "prj_NEW2" || h.f.createdProjects[1].Slug != "other-app" {
 		t.Fatalf("force: %+v", cfg)
 	}
 
 	// without --init: hint to run init
 	_, errs = h.mustRun("project", "create", "--org", "acme", "--team", "default", "--name", "Third")
-	if !strings.Contains(errs, "feenv init --project prj_NEW3") {
+	if !strings.Contains(errs, "envfront init --project prj_NEW3") {
 		t.Fatal(errs)
 	}
 	// --json
@@ -177,7 +177,7 @@ func TestUsageAndAuditLogCommands(t *testing.T) {
 	if !strings.Contains(out, "2026-11-01") || !strings.Contains(out, "2026-11-02") || !strings.Contains(out, "prj_01TEST") || !strings.Contains(out, "total") || !strings.Contains(out, "300") || !strings.Contains(out, "14000") {
 		t.Fatal(out)
 	}
-	out, _ = h.mustRun("usage", "--json") // org from feenv.json, default window
+	out, _ = h.mustRun("usage", "--json") // org from envfront.json, default window
 	var page api.UsagePage
 	if err := json.Unmarshal([]byte(out), &page); err != nil || page.Totals.Requests != 300 || len(page.Items) != 2 || page.Items[0].Day == "" {
 		t.Fatalf("json: %s %v", out, err)

@@ -9,17 +9,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/feenv/frontend-env-cli/internal/api"
-	"github.com/feenv/frontend-env-cli/internal/config"
-	"github.com/feenv/frontend-env-cli/internal/publish"
-	"github.com/feenv/frontend-env-cli/internal/webhook"
-	"github.com/feenv/frontend-env/backend/pkg/keys"
+	"github.com/envfront/bundle/keys"
+	"github.com/envfront/cli/internal/api"
+	"github.com/envfront/cli/internal/config"
+	"github.com/envfront/cli/internal/publish"
+	"github.com/envfront/cli/internal/webhook"
 )
 
 func TestKeyRotateFlow(t *testing.T) {
 	h := newHarness(t)
 	h.f.setupUserKey("rotate pass phrase")
-	h.env["FEENV_PASSPHRASE"] = "rotate pass phrase"
+	h.env["ENVFRONT_PASSPHRASE"] = "rotate pass phrase"
 	oldKid, oldPub := h.f.kid(), h.f.pubKey()
 	bobID, bobPriv := h.f.addMember("bob@example.com")
 	carolID, carolPriv := h.f.addMember("carol@example.com")
@@ -58,12 +58,12 @@ func TestKeyRotateFlow(t *testing.T) {
 			t.Fatalf("%s cannot unwrap the new key: %v", g.UserID, err)
 		}
 	}
-	cfg, err := config.Load(filepath.Join(h.cwd, "feenv.json"))
+	cfg, err := config.Load(filepath.Join(h.cwd, "envfront.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(cfg.PublicKeys) != 2 || cfg.PublicKeys[0] != oldPub || cfg.PublicKeys[1] != h.f.addedKeys[0].Pub {
-		t.Fatalf("feenv.json publicKeys: %v", cfg.PublicKeys)
+		t.Fatalf("envfront.json publicKeys: %v", cfg.PublicKeys)
 	}
 	if !strings.Contains(out, "publicKeys") || !strings.Contains(out, "--activate --kid "+newKid) || !strings.Contains(out, "--retire "+oldKid) || !strings.Contains(out, "signers re-granted: 2, skipped: 0") {
 		t.Fatalf("output: %s", out)
@@ -96,9 +96,9 @@ func TestKeyRotateFlow(t *testing.T) {
 	if h.f.project.Key(oldKid).Status != "retired" || !strings.Contains(out, "retired "+oldKid) {
 		t.Fatalf("retire: %s", out)
 	}
-	cfg, _ = config.Load(filepath.Join(h.cwd, "feenv.json"))
+	cfg, _ = config.Load(filepath.Join(h.cwd, "envfront.json"))
 	if len(cfg.PublicKeys) != 1 || cfg.PublicKeys[0] != h.f.addedKeys[0].Pub {
-		t.Fatalf("feenv.json after retire: %v", cfg.PublicKeys)
+		t.Fatalf("envfront.json after retire: %v", cfg.PublicKeys)
 	}
 	out, _ = h.mustRun("key", "rotate", "--retire", oldKid)
 	if !strings.Contains(out, "already retired") {
@@ -108,21 +108,21 @@ func TestKeyRotateFlow(t *testing.T) {
 	if code, _, errs := h.run("key", "rotate", "--retire", newKid); code != 1 || !strings.Contains(errs, "key_active") {
 		t.Fatalf("got %d %s", code, errs)
 	}
-	// pull still verifies against the (rotated) feenv.json keys
+	// pull still verifies against the (rotated) envfront.json keys
 	h.mustRun("pull")
 }
 
 func TestPublishViaChangeWarning(t *testing.T) {
 	h := newHarness(t)
-	h.env["FEENV_SIGNING_KEY"] = publish.EncodeSeed(h.f.priv)
+	h.env["ENVFRONT_SIGNING_KEY"] = publish.EncodeSeed(h.f.priv)
 	h.f.draft.Values = map[string]string{"A": "1"}
 
 	// init records the publish mode
 	h.cwd = t.TempDir()
 	h.mustRun("init", "--api", h.f.srv.URL, "--project", "prj_01TEST", "--env", "production")
-	b, _ := os.ReadFile(filepath.Join(h.cwd, "feenv.json"))
+	b, _ := os.ReadFile(filepath.Join(h.cwd, "envfront.json"))
 	if !strings.Contains(string(b), `"publishVia": "cli"`) {
-		t.Fatalf("feenv.json: %s", b)
+		t.Fatalf("envfront.json: %s", b)
 	}
 	h.mustRun("publish", "-y") // no warning while modes agree
 	if _, errs := h.mustRun("project", "show"); strings.Contains(errs, "WARNING") {
@@ -224,7 +224,7 @@ func TestVerifyWebhookCommand(t *testing.T) {
 	}
 	// stdin body + env secret
 	h.in.WriteString(body)
-	h.env["FEENV_WEBHOOK_SECRET"] = "whsec_mine"
+	h.env["ENVFRONT_WEBHOOK_SECRET"] = "whsec_mine"
 	h.mustRun("verify-webhook", "--signature", sig, "--json")
 	// wrong secret / tampered body → exit 2
 	if code, _, errs := h.run("verify-webhook", "--secret", "nope", "--signature", sig, "--body", body); code != ExitVerification || !strings.Contains(errs, "mismatch") {

@@ -1,7 +1,7 @@
 // Package keystore stores the PAT and the time-boxed unlocked user key.
 //
 // Backend: OS keychain via go-keyring when available, otherwise a 0600 JSON
-// file under $FEENV_HOME (default ~/.feenv). FEENV_KEYSTORE=file forces the
+// file under $ENVFRONT_HOME (default ~/.envfront). ENVFRONT_KEYSTORE=file forces the
 // file backend (CI, tests).
 package keystore
 
@@ -19,7 +19,7 @@ import (
 	"github.com/zalando/go-keyring"
 )
 
-const service = "feenv"
+const service = "envfront"
 
 var ErrNotFound = errors.New("keystore: not found")
 
@@ -30,16 +30,16 @@ type Store interface {
 	Delete(key string) error
 }
 
-// Home returns $FEENV_HOME or ~/.feenv.
+// Home returns $ENVFRONT_HOME or ~/.envfront.
 func Home(getenv func(string) string) (string, error) {
-	if h := getenv("FEENV_HOME"); h != "" {
+	if h := getenv("ENVFRONT_HOME"); h != "" {
 		return h, nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".feenv"), nil
+	return filepath.Join(home, ".envfront"), nil
 }
 
 // Open picks a backend. warn receives one-line notices (may be nil).
@@ -49,7 +49,7 @@ func Open(getenv func(string) string, warn io.Writer) (Store, error) {
 		return nil, err
 	}
 	fs := &fileStore{path: filepath.Join(home, "credentials.json")}
-	if getenv("FEENV_KEYSTORE") == "file" {
+	if getenv("ENVFRONT_KEYSTORE") == "file" {
 		return fs, nil
 	}
 	return &keyringStore{fallback: fs, warn: warn}, nil

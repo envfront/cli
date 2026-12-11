@@ -15,14 +15,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/feenv/frontend-env-cli/internal/api"
-	"github.com/feenv/frontend-env-cli/internal/audit"
-	"github.com/feenv/frontend-env-cli/internal/config"
-	"github.com/feenv/frontend-env-cli/internal/keystore"
-	"github.com/feenv/frontend-env-cli/internal/publish"
-	"github.com/feenv/frontend-env-cli/internal/ui"
-	"github.com/feenv/frontend-env/backend/pkg/bundle"
-	"github.com/feenv/frontend-env/backend/pkg/keys"
+	"github.com/envfront/bundle"
+	"github.com/envfront/bundle/keys"
+	"github.com/envfront/cli/internal/api"
+	"github.com/envfront/cli/internal/audit"
+	"github.com/envfront/cli/internal/config"
+	"github.com/envfront/cli/internal/keystore"
+	"github.com/envfront/cli/internal/publish"
+	"github.com/envfront/cli/internal/ui"
 	"github.com/spf13/cobra"
 )
 
@@ -121,17 +121,17 @@ func Run(args []string, a *App) int {
 func hint(err error) string {
 	switch {
 	case api.IsCode(err, "cli_only"):
-		return "project is in CLI-only mode: this needs a PAT (feenv login); browser sessions are refused"
+		return "project is in CLI-only mode: this needs a PAT (envfront login); browser sessions are refused"
 	case api.IsCode(err, "session_required"):
 		return "this change needs a browser session (dashboard); tokens are not allowed to make it"
 	case api.IsCode(err, "key_active"):
-		return "that is the active signing key; activate another key first (feenv key rotate --activate)"
+		return "that is the active signing key; activate another key first (envfront key rotate --activate)"
 	case api.IsCode(err, "draft_conflict"):
 		return "someone updated the draft meanwhile; re-run the command"
 	case api.IsCode(err, "plan_limit"):
 		return "plan limit reached: upgrade the org in the dashboard (Billing) or remove unused resources"
 	case api.IsCode(err, "insufficient_role"):
-		return "your role or token scope is too low: admin actions need team admin (or org admin) and a token with scope admin (feenv login tokens have it; org tokens need scopes read,write,publish,admin)"
+		return "your role or token scope is too low: admin actions need team admin (or org admin) and a token with scope admin (envfront login tokens have it; org tokens need scopes read,write,publish,admin)"
 	case api.IsCode(err, "billing_read_only"):
 		return "the org is read-only until its billing is fixed (dashboard → Billing)"
 	}
@@ -141,9 +141,9 @@ func hint(err error) string {
 // Root builds the command tree.
 func (a *App) Root() *cobra.Command {
 	root := &cobra.Command{
-		Use:           "feenv",
-		Short:         "feenv: signed runtime env for frontends",
-		Long:          "feenv signs your frontend env with a key only your team holds and delivers it at runtime.\nDocs: https://envfront.app/docs",
+		Use:           "envfront",
+		Short:         "envfront: signed runtime env for frontends",
+		Long:          "envfront signs your frontend env with a key only your team holds and delivers it at runtime.\nDocs: https://envfront.app/docs",
 		Version:       Version,
 		SilenceUsage:  true,
 		SilenceErrors: true,
@@ -152,9 +152,9 @@ func (a *App) Root() *cobra.Command {
 		},
 	}
 	pf := root.PersistentFlags()
-	pf.StringVar(&a.apiFlag, "api", "", "management API URL (env FEENV_API_URL)")
-	pf.StringVar(&a.cdnFlag, "cdn", "", "delivery URL (env FEENV_CDN_URL)")
-	pf.StringVar(&a.configFlag, "config", "", "path to feenv.json (default: search upward)")
+	pf.StringVar(&a.apiFlag, "api", "", "management API URL (env ENVFRONT_API_URL)")
+	pf.StringVar(&a.cdnFlag, "cdn", "", "delivery URL (env ENVFRONT_CDN_URL)")
+	pf.StringVar(&a.configFlag, "config", "", "path to envfront.json (default: search upward)")
 	pf.BoolVar(&a.jsonOut, "json", false, "machine-readable output")
 	pf.BoolVar(&a.noColor, "no-color", false, "disable colors")
 	strictDefault := a.Getenv != nil && a.Getenv("CI") == "true"
@@ -171,7 +171,7 @@ func (a *App) Root() *cobra.Command {
 	return root
 }
 
-// project fetches a project and checks it against feenv.json trust settings.
+// project fetches a project and checks it against envfront.json trust settings.
 func (a *App) project(ctx context.Context, c *api.Client, cfg *config.Config, pid string) (*api.Project, error) {
 	proj, err := c.Project(ctx, pid)
 	if err != nil {
@@ -184,7 +184,7 @@ func (a *App) project(ctx context.Context, c *api.Client, cfg *config.Config, pi
 }
 
 // checkPublishVia warns (or fails under --strict) when the server's
-// publish_via differs from what feenv.json recorded at init time.
+// publish_via differs from what envfront.json recorded at init time.
 func (a *App) checkPublishVia(cfg *config.Config, proj *api.Project) error {
 	if cfg == nil || cfg.PublishVia == "" || cfg.ProjectID != proj.ID || proj.PublishVia == cfg.PublishVia {
 		return nil
@@ -194,7 +194,7 @@ func (a *App) checkPublishVia(cfg *config.Config, proj *api.Project) error {
 		return verificationErr(fmt.Errorf("%w: %s", bundle.ErrMismatch, msg))
 	}
 	fmt.Fprintf(a.Err, "%s %s\n", a.UI.Red("WARNING:"), a.UI.Red(msg))
-	fmt.Fprintln(a.Err, a.UI.Red("         If you did not change this in the dashboard, treat it as an incident: rotate the key (`feenv key rotate`) and set publish_via back to cli."))
+	fmt.Fprintln(a.Err, a.UI.Red("         If you did not change this in the dashboard, treat it as an incident: rotate the key (`envfront key rotate`) and set publish_via back to cli."))
 	return nil
 }
 
@@ -220,7 +220,7 @@ func (a *App) apiURL(cfg *config.Config) string {
 	if a.apiFlag != "" {
 		return a.apiFlag
 	}
-	if v := a.Getenv("FEENV_API_URL"); v != "" {
+	if v := a.Getenv("ENVFRONT_API_URL"); v != "" {
 		return v
 	}
 	if cfg != nil && cfg.BaseURL != "" {
@@ -233,7 +233,7 @@ func (a *App) cdnURL(cfg *config.Config) string {
 	if a.cdnFlag != "" {
 		return a.cdnFlag
 	}
-	if v := a.Getenv("FEENV_CDN_URL"); v != "" {
+	if v := a.Getenv("ENVFRONT_CDN_URL"); v != "" {
 		return v
 	}
 	if cfg != nil && cfg.CDNURL != "" {
@@ -249,7 +249,7 @@ func (a *App) store() (keystore.Store, error) {
 func (a *App) home() (string, error) { return keystore.Home(a.Getenv) }
 
 func (a *App) token(apiURL string) (string, error) {
-	if t := a.Getenv("FEENV_TOKEN"); t != "" {
+	if t := a.Getenv("ENVFRONT_TOKEN"); t != "" {
 		return t, nil
 	}
 	st, err := a.store()
@@ -258,7 +258,7 @@ func (a *App) token(apiURL string) (string, error) {
 	}
 	t, err := keystore.LoadToken(st, apiURL)
 	if err != nil {
-		return "", errors.New("not logged in: run `feenv login` or set FEENV_TOKEN")
+		return "", errors.New("not logged in: run `envfront login` or set ENVFRONT_TOKEN")
 	}
 	return t, nil
 }
@@ -310,7 +310,7 @@ func (a *App) printJSON(v any) error {
 }
 
 // userKey returns the decrypted X25519 private key, from the unlock cache or
-// by prompting for the passphrase (FEENV_PASSPHRASE for non-interactive use).
+// by prompting for the passphrase (ENVFRONT_PASSPHRASE for non-interactive use).
 func (a *App) userKey(ctx context.Context, c *api.Client, apiURL string, forcePrompt bool) ([]byte, error) {
 	st, err := a.store()
 	if err != nil {
@@ -326,9 +326,9 @@ func (a *App) userKey(ctx context.Context, c *api.Client, apiURL string, forcePr
 		return nil, err
 	}
 	if blob == nil {
-		return nil, errors.New("no user key yet: run `feenv key setup`")
+		return nil, errors.New("no user key yet: run `envfront key setup`")
 	}
-	pass := a.Getenv("FEENV_PASSPHRASE")
+	pass := a.Getenv("ENVFRONT_PASSPHRASE")
 	if pass == "" {
 		pass, err = a.UI.Password("Key passphrase: ")
 		if err != nil {
@@ -345,14 +345,14 @@ func (a *App) userKey(ctx context.Context, c *api.Client, apiURL string, forcePr
 	return priv, nil
 }
 
-// signer resolves the project signing key for kid: FEENV_SIGNING_KEY first,
+// signer resolves the project signing key for kid: ENVFRONT_SIGNING_KEY first,
 // otherwise the caller's grant unwrapped with the user key.
 func (a *App) signer(ctx context.Context, c *api.Client, apiURL string, project *api.Project, kid string) (ed25519.PrivateKey, error) {
 	if kid == "" {
 		kid = project.ActiveKid
 	}
 	if kid == "" {
-		return nil, errors.New("project has no active signing key; run `feenv key gen --activate`")
+		return nil, errors.New("project has no active signing key; run `envfront key gen --activate`")
 	}
 	key := project.Key(kid)
 	if key == nil {
@@ -361,14 +361,14 @@ func (a *App) signer(ctx context.Context, c *api.Client, apiURL string, project 
 	if key.Status != "active" {
 		return nil, fmt.Errorf("kid %s is %s", kid, key.Status)
 	}
-	if s := a.Getenv("FEENV_SIGNING_KEY"); s != "" {
+	if s := a.Getenv("ENVFRONT_SIGNING_KEY"); s != "" {
 		priv, err := publish.ParseSigningKey(s)
 		if err != nil {
-			return nil, fmt.Errorf("FEENV_SIGNING_KEY: %w", err)
+			return nil, fmt.Errorf("ENVFRONT_SIGNING_KEY: %w", err)
 		}
 		got := bundle.KID(priv.Public().(ed25519.PublicKey))
 		if got != kid {
-			return nil, fmt.Errorf("FEENV_SIGNING_KEY is %s, but kid %s was requested", got, kid)
+			return nil, fmt.Errorf("ENVFRONT_SIGNING_KEY is %s, but kid %s was requested", got, kid)
 		}
 		return priv, nil
 	}
@@ -397,7 +397,7 @@ func (a *App) signer(ctx context.Context, c *api.Client, apiURL string, project 
 		}
 		return priv, nil
 	}
-	return nil, fmt.Errorf("you have no grant for %s on this project; ask a signer to run `feenv key grant <your-email>`", kid)
+	return nil, fmt.Errorf("you have no grant for %s on this project; ask a signer to run `envfront key grant <your-email>`", kid)
 }
 
 // verified is a fetched-and-verified release.
@@ -410,7 +410,7 @@ type verified struct {
 }
 
 // fetchVerified downloads latest from the CDN, verifies it against
-// feenv.json public keys, enforces the locally observed head, and records it.
+// envfront.json public keys, enforces the locally observed head, and records it.
 func (a *App) fetchVerified(ctx context.Context, cfg *config.Config, env string) (*verified, error) {
 	ks, err := cfg.KeySet()
 	if err != nil {

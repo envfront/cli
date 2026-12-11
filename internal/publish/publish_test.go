@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/feenv/frontend-env/backend/pkg/bundle"
+	"github.com/envfront/bundle"
 )
 
 func TestParseSigningKeyFormats(t *testing.T) {

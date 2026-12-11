@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/feenv/frontend-env-cli/internal/api"
-	"github.com/feenv/frontend-env/backend/pkg/bundle"
+	"github.com/envfront/bundle"
+	"github.com/envfront/cli/internal/api"
 )
 
 // ParseSigningKey accepts a raw 32-byte Ed25519 seed (or 64-byte seed||pub)

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/feenv/frontend-env-cli/internal/api"
-	"github.com/feenv/frontend-env-cli/internal/webhook"
+	"github.com/envfront/cli/internal/api"
+	"github.com/envfront/cli/internal/webhook"
 	"github.com/spf13/cobra"
 )
 
@@ -65,12 +65,12 @@ func (a *App) cmdProjectShow() *cobra.Command {
 				fmt.Fprintf(a.Out, "%-12s %-8s %-7d %-21s %s\n", k.Kid, status, k.Grants, k.CreatedAt, k.Pub)
 			}
 			if cfg != nil && cfg.ProjectID == proj.ID {
-				fmt.Fprintf(a.Out, "\nfeenv.json: %d public key(s), publishVia=%q\n", len(cfg.PublicKeys), cfg.PublishVia)
+				fmt.Fprintf(a.Out, "\nenvfront.json: %d public key(s), publishVia=%q\n", len(cfg.PublicKeys), cfg.PublishVia)
 			}
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&project, "project", "", "project id (default: feenv.json)")
+	cmd.Flags().StringVar(&project, "project", "", "project id (default: envfront.json)")
 	return cmd
 }
 
@@ -117,7 +117,7 @@ func (a *App) cmdEnvList() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&project, "project", "", "project id (default: feenv.json)")
+	cmd.Flags().StringVar(&project, "project", "", "project id (default: envfront.json)")
 	return cmd
 }
 
@@ -152,7 +152,7 @@ func (a *App) cmdEnvCreate() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&project, "project", "", "project id (default: feenv.json)")
+	cmd.Flags().StringVar(&project, "project", "", "project id (default: envfront.json)")
 	cmd.Flags().StringVar(&name, "name", "", "display name (default: slug)")
 	cmd.Flags().BoolVar(&protected, "protected", false, "require confirmation before publishing")
 	return cmd
@@ -162,7 +162,7 @@ func (a *App) cmdEnvShow() *cobra.Command {
 	var project string
 	cmd := &cobra.Command{
 		Use:   "show [slug]",
-		Short: "Show one environment (default: feenv.json default env)",
+		Short: "Show one environment (default: envfront.json default env)",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, pid, err := a.projectFromFlag(project)
@@ -192,7 +192,7 @@ func (a *App) cmdEnvShow() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&project, "project", "", "project id (default: feenv.json)")
+	cmd.Flags().StringVar(&project, "project", "", "project id (default: envfront.json)")
 	return cmd
 }
 
@@ -237,7 +237,7 @@ func (a *App) cmdGrant() *cobra.Command {
 			return nil
 		},
 	}
-	list.Flags().StringVar(&project, "project", "", "project id (default: feenv.json)")
+	list.Flags().StringVar(&project, "project", "", "project id (default: envfront.json)")
 	list.Flags().StringVar(&kid, "kid", "", "only grants of this key")
 	cmd.AddCommand(list)
 	return cmd
@@ -248,7 +248,7 @@ func (a *App) cmdGrant() *cobra.Command {
 func (a *App) cmdWebhook() *cobra.Command {
 	cmd := &cobra.Command{Use: "webhook", Short: "Manage publish webhooks (generic HMAC-signed or Slack)"}
 	var project string
-	cmd.PersistentFlags().StringVar(&project, "project", "", "project id (default: feenv.json)")
+	cmd.PersistentFlags().StringVar(&project, "project", "", "project id (default: envfront.json)")
 
 	list := &cobra.Command{
 		Use:   "list",
@@ -394,7 +394,7 @@ func (a *App) cmdWebhook() *cobra.Command {
 			if a.jsonOut {
 				return a.printJSON(d)
 			}
-			fmt.Fprintf(a.Out, "queued %s (%s); check with `feenv webhook deliveries %s`\n", d.ID, d.Event, args[0])
+			fmt.Fprintf(a.Out, "queued %s (%s); check with `envfront webhook deliveries %s`\n", d.ID, d.Event, args[0])
 			return nil
 		},
 	}
@@ -507,20 +507,20 @@ func (a *App) cmdVerifyWebhook() *cobra.Command {
 	var tolerance time.Duration
 	cmd := &cobra.Command{
 		Use:   "verify-webhook",
-		Short: "Check an X-Feenv-Signature header against a body and secret (exit 2 on failure)",
-		Long: `Verifies a feenv webhook delivery the way a receiver should:
-  X-Feenv-Signature: t=<unix>,v1=<hex hmac-sha256(secret, "<t>.<body>")>
+		Short: "Check an X-Envfront-Signature header against a body and secret (exit 2 on failure)",
+		Long: `Verifies a envfront webhook delivery the way a receiver should:
+  X-Envfront-Signature: t=<unix>,v1=<hex hmac-sha256(secret, "<t>.<body>")>
 The body is read from --body, --body-file, or stdin. --tolerance 0 skips the
 timestamp check (for replaying old deliveries while debugging).`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if secret == "" {
-				secret = a.Getenv("FEENV_WEBHOOK_SECRET")
+				secret = a.Getenv("ENVFRONT_WEBHOOK_SECRET")
 			}
 			if secret == "" {
-				return errors.New("--secret or FEENV_WEBHOOK_SECRET required")
+				return errors.New("--secret or ENVFRONT_WEBHOOK_SECRET required")
 			}
 			if signature == "" {
-				return errors.New("--signature required (the X-Feenv-Signature header value)")
+				return errors.New("--signature required (the X-Envfront-Signature header value)")
 			}
 			var raw []byte
 			switch {
@@ -551,8 +551,8 @@ timestamp check (for replaying old deliveries while debugging).`,
 		},
 	}
 	f := cmd.Flags()
-	f.StringVar(&secret, "secret", "", "webhook secret (env FEENV_WEBHOOK_SECRET)")
-	f.StringVar(&signature, "signature", "", "X-Feenv-Signature header value")
+	f.StringVar(&secret, "secret", "", "webhook secret (env ENVFRONT_WEBHOOK_SECRET)")
+	f.StringVar(&signature, "signature", "", "X-Envfront-Signature header value")
 	f.StringVar(&body, "body", "", "raw request body")
 	f.StringVar(&bodyFile, "body-file", "", "read the raw body from a file")
 	f.DurationVar(&tolerance, "tolerance", webhook.DefaultTolerance, "max clock drift; 0 disables the time check")

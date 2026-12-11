@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/feenv/frontend-env-cli/internal/api"
-	"github.com/feenv/frontend-env-cli/internal/config"
-	"github.com/feenv/frontend-env-cli/internal/keystore"
-	"github.com/feenv/frontend-env-cli/internal/publish"
-	"github.com/feenv/frontend-env/backend/pkg/bundle"
-	"github.com/feenv/frontend-env/backend/pkg/keys"
+	"github.com/envfront/bundle"
+	"github.com/envfront/bundle/keys"
+	"github.com/envfront/cli/internal/api"
+	"github.com/envfront/cli/internal/config"
+	"github.com/envfront/cli/internal/keystore"
+	"github.com/envfront/cli/internal/publish"
 	"github.com/spf13/cobra"
 )
 
@@ -24,7 +24,7 @@ func (a *App) cmdKey() *cobra.Command {
 	return cmd
 }
 
-// projectFromFlag resolves --project or feenv.json.
+// projectFromFlag resolves --project or envfront.json.
 func (a *App) projectFromFlag(flag string) (*config.Config, string, error) {
 	cfg, err := a.loadConfigOpt()
 	if err != nil {
@@ -34,7 +34,7 @@ func (a *App) projectFromFlag(flag string) (*config.Config, string, error) {
 		return cfg, flag, nil
 	}
 	if cfg == nil {
-		return nil, "", errors.New("no feenv.json found; pass --project prj_...")
+		return nil, "", errors.New("no envfront.json found; pass --project prj_...")
 	}
 	return cfg, cfg.ProjectID, nil
 }
@@ -58,7 +58,7 @@ func (a *App) cmdKeySetup() *cobra.Command {
 			} else if blob != nil {
 				return errors.New("user key already set up for this account")
 			}
-			pass := a.Getenv("FEENV_PASSPHRASE")
+			pass := a.Getenv("ENVFRONT_PASSPHRASE")
 			if pass == "" {
 				p1, err := a.UI.Password("Choose a key passphrase (never sent to the server): ")
 				if err != nil {
@@ -151,7 +151,7 @@ func (a *App) cmdKeyGen() *cobra.Command {
 					fmt.Fprintf(a.Err, "Added public key to %s. Rebuild + deploy your app so the SDK trusts it before activating.\n", cfg.Path)
 				}
 			} else {
-				fmt.Fprintln(a.Err, "Add the public key to your SDK config / feenv.json publicKeys, deploy, then activate.")
+				fmt.Fprintln(a.Err, "Add the public key to your SDK config / envfront.json publicKeys, deploy, then activate.")
 			}
 			if a.jsonOut {
 				return a.printJSON(map[string]any{"kid": kid, "public_key": encPub, "active": proj.ActiveKid == kid})
@@ -160,9 +160,9 @@ func (a *App) cmdKeyGen() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&project, "project", "", "project id (default: feenv.json)")
+	cmd.Flags().StringVar(&project, "project", "", "project id (default: envfront.json)")
 	cmd.Flags().BoolVar(&activate, "activate", false, "make this the active signing key right away")
-	cmd.Flags().BoolVar(&noConfig, "no-config-update", false, "do not append the public key to feenv.json")
+	cmd.Flags().BoolVar(&noConfig, "no-config-update", false, "do not append the public key to envfront.json")
 	return cmd
 }
 
@@ -195,7 +195,7 @@ func (a *App) cmdKeyGrant() *cobra.Command {
 				return err
 			}
 			if !member.HasUserKey {
-				return fmt.Errorf("%s has no user key yet; they must run `feenv key setup` (or set it up in the dashboard) first", email)
+				return fmt.Errorf("%s has no user key yet; they must run `envfront key setup` (or set it up in the dashboard) first", email)
 			}
 			pubStr, err := c.UserPubKey(ctx, member.UserID)
 			if err != nil {
@@ -221,7 +221,7 @@ func (a *App) cmdKeyGrant() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&project, "project", "", "project id (default: feenv.json)")
+	cmd.Flags().StringVar(&project, "project", "", "project id (default: envfront.json)")
 	cmd.Flags().StringVar(&kid, "kid", "", "signing key id (default: active)")
 	return cmd
 }
@@ -261,11 +261,11 @@ func (a *App) cmdKeyRevoke() *cobra.Command {
 			if n == 0 {
 				return fmt.Errorf("no grant found for %s", email)
 			}
-			fmt.Fprintln(a.Err, "note: if they may have exported the key, rotate it: `feenv key rotate`")
+			fmt.Fprintln(a.Err, "note: if they may have exported the key, rotate it: `envfront key rotate`")
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&project, "project", "", "project id (default: feenv.json)")
+	cmd.Flags().StringVar(&project, "project", "", "project id (default: envfront.json)")
 	cmd.Flags().StringVar(&kid, "kid", "", "only this key id")
 	return cmd
 }
@@ -274,7 +274,7 @@ func (a *App) cmdKeyExport() *cobra.Command {
 	var project, kid, out string
 	cmd := &cobra.Command{
 		Use:   "export",
-		Short: "Export the raw signing key seed for CI (FEENV_SIGNING_KEY)",
+		Short: "Export the raw signing key seed for CI (ENVFRONT_SIGNING_KEY)",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
 			cfg, pid, err := a.projectFromFlag(project)
@@ -306,7 +306,7 @@ func (a *App) cmdKeyExport() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&project, "project", "", "project id (default: feenv.json)")
+	cmd.Flags().StringVar(&project, "project", "", "project id (default: envfront.json)")
 	cmd.Flags().StringVar(&kid, "kid", "", "signing key id (default: active)")
 	cmd.Flags().StringVarP(&out, "out", "o", "", "write to file instead of stdout")
 	return cmd
@@ -320,15 +320,15 @@ func (a *App) cmdKeyRotate() *cobra.Command {
 		Short: "Guided rotation: new key + grants, then --activate, then --retire <old-kid>",
 		Long: `Rotation (03-security-model.md §5.5), three runs:
 
-  1. feenv key rotate                      generate a new key, self-grant it, re-grant every
-                                           current signer, add its public key to feenv.json
+  1. envfront key rotate                      generate a new key, self-grant it, re-grant every
+                                           current signer, add its public key to envfront.json
   2. rebuild + deploy your app with publicKeys = [old, new]
-     feenv key rotate --activate           new releases are signed with the new key
+     envfront key rotate --activate           new releases are signed with the new key
   3. when every client runs the new build:
-     feenv key rotate --retire <old-kid>   retire it server-side, drop it from feenv.json
+     envfront key rotate --retire <old-kid>   retire it server-side, drop it from envfront.json
 
 Each step is idempotent and can be run separately. Step 1 needs your user key
-(passphrase); FEENV_SIGNING_KEY alone cannot create grants.`,
+(passphrase); ENVFRONT_SIGNING_KEY alone cannot create grants.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
 			cfg, pid, err := a.projectFromFlag(project)
@@ -354,18 +354,18 @@ Each step is idempotent and can be run separately. Step 1 needs your user key
 		},
 	}
 	f := cmd.Flags()
-	f.StringVar(&project, "project", "", "project id (default: feenv.json)")
+	f.StringVar(&project, "project", "", "project id (default: envfront.json)")
 	f.BoolVar(&activate, "activate", false, "step 2: make the pending key active")
 	f.StringVar(&kid, "kid", "", "with --activate: which key to activate (default: newest pending)")
-	f.StringVar(&retire, "retire", "", "step 3: retire this kid and drop it from feenv.json")
+	f.StringVar(&retire, "retire", "", "step 3: retire this kid and drop it from envfront.json")
 	f.BoolVarP(&yes, "yes", "y", false, "skip confirmation")
 	return cmd
 }
 
-// rotatePrepare: new key, self-grant, re-grant current signers, update feenv.json.
+// rotatePrepare: new key, self-grant, re-grant current signers, update envfront.json.
 func (a *App) rotatePrepare(ctx context.Context, c *api.Client, apiURL string, cfg *config.Config, proj *api.Project) error {
 	if proj.ActiveKid == "" {
-		return errors.New("project has no active key; use `feenv key gen --activate`")
+		return errors.New("project has no active key; use `envfront key gen --activate`")
 	}
 	userPriv, err := a.userKey(ctx, c, apiURL, false)
 	if err != nil {
@@ -408,7 +408,7 @@ func (a *App) rotatePrepare(ctx context.Context, c *api.Client, apiURL string, c
 		seen[g.UserID] = true
 		pubStr, err := c.UserPubKey(ctx, g.UserID)
 		if err != nil {
-			fmt.Fprintf(a.Err, "%s %s: %v (re-grant later with `feenv key grant %s --kid %s`)\n", a.UI.Yellow("skip"), g.Email, err, g.Email, newKid)
+			fmt.Fprintf(a.Err, "%s %s: %v (re-grant later with `envfront key grant %s --kid %s`)\n", a.UI.Yellow("skip"), g.Email, err, g.Email, newKid)
 			failed++
 			continue
 		}
@@ -450,7 +450,7 @@ func (a *App) rotatePrepare(ctx context.Context, c *api.Client, apiURL string, c
 	}
 	fmt.Fprintf(a.Out, "\nSDK config must trust both keys until the old one is retired:\n\n  publicKeys: [\n    %q, // %s (current)\n    %q, // %s (next)\n  ]\n\n", oldPub, oldKid, encNew, newKid)
 	fmt.Fprintf(a.Out, "signers re-granted: %d, skipped: %d\n", granted, failed)
-	fmt.Fprintf(a.Out, "\nNext:\n  1. rebuild + deploy your app with the publicKeys above\n  2. feenv key rotate --activate --kid %s\n  3. once every client runs the new build: feenv key rotate --retire %s\n", newKid, oldKid)
+	fmt.Fprintf(a.Out, "\nNext:\n  1. rebuild + deploy your app with the publicKeys above\n  2. envfront key rotate --activate --kid %s\n  3. once every client runs the new build: envfront key rotate --retire %s\n", newKid, oldKid)
 	if a.jsonOut {
 		return a.printJSON(map[string]any{"old_kid": oldKid, "new_kid": newKid, "new_public_key": encNew, "granted": granted, "skipped": failed})
 	}
@@ -469,7 +469,7 @@ func (a *App) rotateActivate(ctx context.Context, c *api.Client, proj *api.Proje
 			}
 		}
 		if kid == "" {
-			return errors.New("no usable key; run `feenv key rotate` first")
+			return errors.New("no usable key; run `envfront key rotate` first")
 		}
 	}
 	k := proj.Key(kid)
@@ -495,18 +495,18 @@ func (a *App) rotateActivate(ctx context.Context, c *api.Client, proj *api.Proje
 	if _, err := c.PatchProject(ctx, proj.ID, map[string]any{"active_kid": kid}); err != nil {
 		return err
 	}
-	fmt.Fprintf(a.Out, "active key is now %s (was %s). Retire the old key once all clients run the new build: feenv key rotate --retire %s\n", kid, proj.ActiveKid, proj.ActiveKid)
+	fmt.Fprintf(a.Out, "active key is now %s (was %s). Retire the old key once all clients run the new build: envfront key rotate --retire %s\n", kid, proj.ActiveKid, proj.ActiveKid)
 	return nil
 }
 
-// rotateRetire: retire server-side, then drop the public key from feenv.json.
+// rotateRetire: retire server-side, then drop the public key from envfront.json.
 func (a *App) rotateRetire(ctx context.Context, c *api.Client, cfg *config.Config, proj *api.Project, kid string) error {
 	k := proj.Key(kid)
 	if k == nil {
 		return fmt.Errorf("kid %s is not registered on this project", kid)
 	}
 	if kid == proj.ActiveKid {
-		return &exitError{code: ExitError, err: fmt.Errorf("key_active: %s is the active signing key; run `feenv key rotate --activate` for the new key first", kid)}
+		return &exitError{code: ExitError, err: fmt.Errorf("key_active: %s is the active signing key; run `envfront key rotate --activate` for the new key first", kid)}
 	}
 	if k.Status != "retired" {
 		if _, err := c.RetireKey(ctx, proj.ID, kid); err != nil {
@@ -547,7 +547,7 @@ func (a *App) cmdUnlock() *cobra.Command {
 		Short: "Decrypt your user key once and cache it in the keystore for a while",
 		Long: `Decrypts your user key with the passphrase and stores the decrypted X25519
 private key in the OS keychain (or the 0600 fallback file) with an expiry.
-Commands that need to sign reuse it until it expires or you run "feenv lock".
+Commands that need to sign reuse it until it expires or you run "envfront lock".
 Trade-off: while unlocked, anything running as your OS user can read it.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -570,7 +570,7 @@ Trade-off: while unlocked, anything running as your OS user can read it.`,
 			if err := keystore.SaveUnlocked(st, apiURL, priv, ttl); err != nil {
 				return err
 			}
-			fmt.Fprintf(a.Err, "Unlocked for %s. Run `feenv lock` to clear early.\n", ttl)
+			fmt.Fprintf(a.Err, "Unlocked for %s. Run `envfront lock` to clear early.\n", ttl)
 			return nil
 		},
 	}

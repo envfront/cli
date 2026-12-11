@@ -1,8 +1,8 @@
 package api
 
 import (
-	"github.com/feenv/frontend-env/backend/pkg/bundle"
-	"github.com/feenv/frontend-env/backend/pkg/keys"
+	"github.com/envfront/bundle"
+	"github.com/envfront/bundle/keys"
 )
 
 type DeviceStart struct {

@@ -10,30 +10,30 @@ permissions:
 jobs:
   goreleaser:
     runs-on: ubuntu-latest
+    env:
+      ENVFRONT_READ_TOKEN: ${{ secrets.ENVFRONT_READ_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
-          path: frontend-env-cli
           fetch-depth: 0
-      - uses: actions/checkout@v4
-        with:
-          repository: feenv/frontend-env
-          path: frontend-env
+      # only while envfront/bundle is private, see ci.yml
+      - name: access to the private bundle module
+        if: env.ENVFRONT_READ_TOKEN != ''
+        run: |
+          git config --global url."https://x-access-token:${ENVFRONT_READ_TOKEN}@github.com/".insteadOf "https://github.com/"
+          echo "GOPRIVATE=github.com/envfront/*" >> "$GITHUB_ENV"
       - uses: actions/setup-go@v5
         with:
-          go-version-file: frontend-env-cli/go.mod
-          cache-dependency-path: frontend-env-cli/go.sum
+          go-version-file: go.mod
       - name: test
-        working-directory: frontend-env-cli
         run: go test -count=1 ./...
       - uses: goreleaser/goreleaser-action@v6
         with:
           distribution: goreleaser
           version: "~> v2"
-          workdir: frontend-env-cli
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Optional: a token with write access to feenv/homebrew-tap. When it
+          # Optional: a token with write access to envfront/homebrew-tap. When it
           # is empty the Homebrew formula is built but not pushed.
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}

@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/feenv/frontend-env-cli/internal/api"
-	"github.com/feenv/frontend-env/backend/pkg/bundle"
-	"github.com/feenv/frontend-env/backend/pkg/keys"
+	"github.com/envfront/bundle"
+	"github.com/envfront/bundle/keys"
+	"github.com/envfront/cli/internal/api"
 )
 
 // fakeServer implements the subset of the API contract the CLI uses, with
@@ -176,11 +176,11 @@ func (f *fakeServer) handler() http.Handler {
 			writeErr(w, 428, "authorization_pending", "")
 			return
 		}
-		writeJSON(w, 200, api.DevicePoll{Token: "feenv_pat_devflow", User: api.User{ID: "usr_me", Email: "me@example.com"}})
+		writeJSON(w, 200, api.DevicePoll{Token: "envfront_pat_devflow", User: api.User{ID: "usr_me", Email: "me@example.com"}})
 	})
 	auth := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
-			if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer feenv_pat_") {
+			if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer envfront_pat_") {
 				writeErr(w, 401, "unauthorized", "missing token")
 				return
 			}

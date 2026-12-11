@@ -6,14 +6,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/feenv/frontend-env-cli/internal/audit"
+	"github.com/envfront/cli/internal/audit"
 )
 
 // pull -o must end up 0600 even when the target already exists with 0644.
 func TestPullOutputFileIsPrivate(t *testing.T) {
 	h := newHarness(t)
 	h.f.publishDirect(map[string]string{"API_URL": "https://a"})
-	out := filepath.Join(h.cwd, ".env.feenv")
+	out := filepath.Join(h.cwd, ".env.envfront")
 	if err := os.WriteFile(out, []byte("old"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -33,13 +33,13 @@ func TestPullOutputFileIsPrivate(t *testing.T) {
 
 func TestInsecureURLWarning(t *testing.T) {
 	h := newHarness(t)
-	h.env["FEENV_API_URL"] = "http://feenv-insecure-test.invalid"
+	h.env["ENVFRONT_API_URL"] = "http://envfront-insecure-test.invalid"
 	_, _, errs := h.run("whoami")
 	if !strings.Contains(errs, "plain http") {
 		t.Fatalf("expected insecure URL warning, got stderr: %s", errs)
 	}
 	// loopback http is fine (the fake server)
-	delete(h.env, "FEENV_API_URL")
+	delete(h.env, "ENVFRONT_API_URL")
 	_, errs = h.mustRun("whoami")
 	if strings.Contains(errs, "plain http") {
 		t.Fatalf("loopback must not warn: %s", errs)

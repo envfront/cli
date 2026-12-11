@@ -1,8 +1,8 @@
 name: ci
 
-# The CLI imports pkg/bundle and pkg/keys from the backend repo through a
-# `replace ../frontend-env/backend` directive until that module is tagged, so
-# both repos are checked out side by side under the workspace.
+# The CLI imports github.com/envfront/bundle (release format, key formats). While that repository is private the Go
+# toolchain needs credentials to download it: set the repository secret ENVFRONT_READ_TOKEN (a token that can read
+# envfront/bundle). Once bundle is public the secret can be removed; the access step is then skipped.
 
 on:
   push:
@@ -19,56 +19,52 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    env:
+      ENVFRONT_READ_TOKEN: ${{ secrets.ENVFRONT_READ_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          path: frontend-env-cli
-      - uses: actions/checkout@v4
-        with:
-          repository: feenv/frontend-env
-          path: frontend-env
+      - name: access to the private bundle module
+        if: env.ENVFRONT_READ_TOKEN != ''
+        run: |
+          git config --global url."https://x-access-token:${ENVFRONT_READ_TOKEN}@github.com/".insteadOf "https://github.com/"
+          echo "GOPRIVATE=github.com/envfront/*" >> "$GITHUB_ENV"
       - uses: actions/setup-go@v5
         with:
-          go-version-file: frontend-env-cli/go.mod
-          cache-dependency-path: frontend-env-cli/go.sum
+          go-version-file: go.mod
       - name: gofmt
-        working-directory: frontend-env-cli
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - name: vet
-        working-directory: frontend-env-cli
         run: go vet ./...
       - name: test
-        working-directory: frontend-env-cli
         run: go test -count=1 ./...
       - name: build
-        working-directory: frontend-env-cli
-        run: go build -o bin/feenv ./cmd/feenv && ./bin/feenv --version
+        run: go build -o bin/envfront ./cmd/envfront && ./bin/envfront --version
 
   snapshot:
     # Validates .goreleaser.yaml and the cross-platform build without publishing.
     needs: test
     runs-on: ubuntu-latest
+    env:
+      ENVFRONT_READ_TOKEN: ${{ secrets.ENVFRONT_READ_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
-          path: frontend-env-cli
           fetch-depth: 0
-      - uses: actions/checkout@v4
-        with:
-          repository: feenv/frontend-env
-          path: frontend-env
+      - name: access to the private bundle module
+        if: env.ENVFRONT_READ_TOKEN != ''
+        run: |
+          git config --global url."https://x-access-token:${ENVFRONT_READ_TOKEN}@github.com/".insteadOf "https://github.com/"
+          echo "GOPRIVATE=github.com/envfront/*" >> "$GITHUB_ENV"
       - uses: actions/setup-go@v5
         with:
-          go-version-file: frontend-env-cli/go.mod
-          cache-dependency-path: frontend-env-cli/go.sum
+          go-version-file: go.mod
       - uses: goreleaser/goreleaser-action@v6
         with:
           distribution: goreleaser
           version: "~> v2"
-          workdir: frontend-env-cli
           args: release --snapshot --clean
       - uses: actions/upload-artifact@v4
         with:
-          name: feenv-snapshot
-          path: frontend-env-cli/dist/*.tar.gz
+          name: envfront-snapshot
+          path: dist/*.tar.gz
           retention-days: 7
