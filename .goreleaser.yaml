@@ -35,8 +35,8 @@ brews:
     homepage: https://envfront.app
     description: Signed runtime env for frontends
     license: MIT
-    test:
-      system: "#{bin}/envfront --version"
+    test: |
+      system "#{bin}/envfront --version"
 release:
   draft: true
   prerelease: auto
