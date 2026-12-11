@@ -1,8 +1,9 @@
 name: ci
 
 # The CLI imports github.com/envfront/bundle (release format, key formats). While that repository is private the Go
-# toolchain needs credentials to download it: set the repository secret ENVFRONT_READ_TOKEN (a token that can read
-# envfront/bundle). Once bundle is public the secret can be removed; the access step is then skipped.
+# toolchain needs credentials to download it: .github/actions/bundle-access installs a read-only deploy key of
+# envfront/bundle, kept in the repository secret ENVFRONT_BUNDLE_DEPLOY_KEY. Once bundle is public, remove the
+# action, its callers, the secret and the deploy key.
 
 on:
   push:
@@ -19,15 +20,11 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    env:
-      ENVFRONT_READ_TOKEN: ${{ secrets.ENVFRONT_READ_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      - name: access to the private bundle module
-        if: env.ENVFRONT_READ_TOKEN != ''
-        run: |
-          git config --global url."https://x-access-token:${ENVFRONT_READ_TOKEN}@github.com/".insteadOf "https://github.com/"
-          echo "GOPRIVATE=github.com/envfront/*" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/bundle-access
+        with:
+          key: ${{ secrets.ENVFRONT_BUNDLE_DEPLOY_KEY }}
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -44,17 +41,13 @@ jobs:
     # Validates .goreleaser.yaml and the cross-platform build without publishing.
     needs: test
     runs-on: ubuntu-latest
-    env:
-      ENVFRONT_READ_TOKEN: ${{ secrets.ENVFRONT_READ_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: access to the private bundle module
-        if: env.ENVFRONT_READ_TOKEN != ''
-        run: |
-          git config --global url."https://x-access-token:${ENVFRONT_READ_TOKEN}@github.com/".insteadOf "https://github.com/"
-          echo "GOPRIVATE=github.com/envfront/*" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/bundle-access
+        with:
+          key: ${{ secrets.ENVFRONT_BUNDLE_DEPLOY_KEY }}
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod

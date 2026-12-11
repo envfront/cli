@@ -1,0 +1,28 @@
+name: access to the private bundle module
+description: >
+  Lets the Go toolchain download github.com/envfront/bundle while that repository is private, with a read-only
+  deploy key of envfront/bundle. Does nothing when the key is empty (pull requests from forks, or once bundle is
+  public: then delete this action, its three callers and the secret).
+
+inputs:
+  key:
+    description: private half of the deploy key (secret ENVFRONT_BUNDLE_DEPLOY_KEY)
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - if: inputs.key != ''
+      shell: bash
+      env:
+        KEY: ${{ inputs.key }}
+      run: |
+        mkdir -p ~/.ssh && chmod 700 ~/.ssh
+        printf '%s\n' "$KEY" > ~/.ssh/envfront_bundle
+        chmod 600 ~/.ssh/envfront_bundle
+        # github.com host key, from https://api.github.com/meta (ssh_keys)
+        echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >> ~/.ssh/known_hosts
+        printf 'Host github.com\n  IdentityFile ~/.ssh/envfront_bundle\n  IdentitiesOnly yes\n' >> ~/.ssh/config
+        git config --global url."ssh://git@github.com/envfront/bundle".insteadOf "https://github.com/envfront/bundle"
+        echo "GOPRIVATE=github.com/envfront/*" >> "$GITHUB_ENV"

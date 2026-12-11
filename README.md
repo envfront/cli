@@ -181,7 +181,7 @@ Publishing from a pipeline:
 
 Gate deploys on the chain: `envfront audit` exits 2 if the server's history no longer matches what this machine saw before. With `CI=true` the CLI is also strict about `publish_via` (exit 2 if the project was switched away from CLI-only mode).
 
-This repo's own CI (`.github/workflows/ci.yml`) runs gofmt/vet/test on Linux and macOS and a `goreleaser --snapshot` build; `release.yml` publishes on `v*` tags (set `HOMEBREW_TAP_TOKEN` to also push the Homebrew formula). While `envfront/bundle` is private both need the `ENVFRONT_READ_TOKEN` secret to download it.
+This repo's own CI (`.github/workflows/ci.yml`) runs gofmt/vet/test on Linux and macOS and a `goreleaser --snapshot` build; `release.yml` publishes on `v*` tags (set `HOMEBREW_TAP_TOKEN` to also push the Homebrew formula). While `envfront/bundle` is private both download it with a read-only deploy key of that repository, kept in the `ENVFRONT_BUNDLE_DEPLOY_KEY` secret (`.github/actions/bundle-access`).
 
 ## Exit codes
 

@@ -10,18 +10,14 @@ permissions:
 jobs:
   goreleaser:
     runs-on: ubuntu-latest
-    env:
-      ENVFRONT_READ_TOKEN: ${{ secrets.ENVFRONT_READ_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       # only while envfront/bundle is private, see ci.yml
-      - name: access to the private bundle module
-        if: env.ENVFRONT_READ_TOKEN != ''
-        run: |
-          git config --global url."https://x-access-token:${ENVFRONT_READ_TOKEN}@github.com/".insteadOf "https://github.com/"
-          echo "GOPRIVATE=github.com/envfront/*" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/bundle-access
+        with:
+          key: ${{ secrets.ENVFRONT_BUNDLE_DEPLOY_KEY }}
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
