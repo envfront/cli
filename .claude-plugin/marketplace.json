@@ -1,0 +1,16 @@
+{
+  "name": "envfront",
+  "owner": {
+    "name": "envfront"
+  },
+  "metadata": {
+    "description": "envfront for coding agents: signed runtime env for frontends."
+  },
+  "plugins": [
+    {
+      "name": "envfront",
+      "source": "./",
+      "description": "Skill + MCP server for envfront: signed runtime env for frontends."
+    }
+  ]
+}

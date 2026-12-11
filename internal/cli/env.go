@@ -2,6 +2,8 @@ package cli
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -144,9 +146,10 @@ func readDotenv(path string) (map[string]string, error) {
 // ---- diff ----
 
 type change struct {
-	Key      string `json:"key"`
-	Kind     string `json:"kind"` // added|removed|changed
-	Old, New string
+	Key  string `json:"key"`
+	Kind string `json:"kind"` // added|removed|changed
+	Old  string `json:"old"`
+	New  string `json:"new"`
 }
 
 func diffValues(old, nw map[string]string) []change {
@@ -165,6 +168,19 @@ func diffValues(old, nw map[string]string) []change {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
 	return out
+}
+
+// draftDigest names one exact set of draft values: sha256 over their JSON
+// object (encoding/json writes map keys sorted). `diff` and `set` report it and
+// `publish --expect-draft` signs only a draft that still has it, so what gets
+// published is what was reviewed.
+func draftDigest(values map[string]string) string {
+	if values == nil {
+		values = map[string]string{}
+	}
+	b, _ := json.Marshal(values)
+	sum := sha256.Sum256(b)
+	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
 func (a *App) printChanges(ch []change) {
@@ -241,7 +257,7 @@ func (a *App) cmdDiff() *cobra.Command {
 			}
 			ch := diffValues(old, draft.Values)
 			if a.jsonOut {
-				return a.printJSON(map[string]any{"env": env, "latest_version": e.LatestVersion, "changes": ch})
+				return a.printJSON(map[string]any{"env": env, "latest_version": e.LatestVersion, "draft_digest": draftDigest(draft.Values), "changes": ch})
 			}
 			if len(ch) == 0 {
 				fmt.Fprintf(a.Err, "no changes (draft == v%d)\n", e.LatestVersion)
@@ -259,7 +275,7 @@ func (a *App) cmdDiff() *cobra.Command {
 // ---- publish ----
 
 func (a *App) cmdPublish() *cobra.Command {
-	var env, from, kid string
+	var env, from, kid, expectDraft string
 	var yes bool
 	var expiresDays int
 	cmd := &cobra.Command{
@@ -267,6 +283,9 @@ func (a *App) cmdPublish() *cobra.Command {
 		Short: "Sign the draft (or a .env file) locally and publish a new release",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
+			if expectDraft != "" && from != "" {
+				return errors.New("--expect-draft is about the draft; with --from the file is what gets published")
+			}
 			cfg, err := a.loadConfig()
 			if err != nil {
 				return err
@@ -295,6 +314,9 @@ func (a *App) cmdPublish() *cobra.Command {
 					return err
 				}
 				values = d.Values
+				if got := draftDigest(values); expectDraft != "" && got != expectDraft {
+					return fmt.Errorf("the draft of %s changed since it was reviewed (it is %s now, expected %s): look at `envfront diff --env %s` again", env, got, expectDraft, env)
+				}
 			}
 			if err := bundle.ValidateValues(values); err != nil {
 				return err
@@ -356,6 +378,7 @@ func (a *App) cmdPublish() *cobra.Command {
 	f.StringVar(&from, "from", "", "publish values from this dotenv file instead of the draft")
 	f.StringVar(&kid, "kid", "", "signing key id (default: project active key)")
 	f.BoolVarP(&yes, "yes", "y", false, "skip confirmation (CI)")
+	f.StringVar(&expectDraft, "expect-draft", "", "publish only if the draft still has this digest (draft_digest of `envfront diff --json`)")
 	f.IntVar(&expiresDays, "expires-days", 0, "set expires_at N days from now (0 = project default / none)")
 	return cmd
 }

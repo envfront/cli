@@ -1,0 +1,25 @@
+{
+  "name": "envfront",
+  "description": "envfront for coding agents: a skill for wiring the SDK and working with signed runtime env, and the envfront MCP server (needs the envfront CLI on PATH).",
+  "author": {
+    "name": "envfront",
+    "url": "https://envfront.app"
+  },
+  "homepage": "https://envfront.app",
+  "repository": "https://github.com/envfront/cli",
+  "license": "MIT",
+  "network": {
+    "hosts": [
+      "api.envfront.app",
+      "cdn.envfront.app"
+    ]
+  },
+  "mcpServers": {
+    "envfront": {
+      "command": "envfront",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

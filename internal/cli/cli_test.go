@@ -284,7 +284,7 @@ func TestPushDiffReleases(t *testing.T) {
 		t.Fatalf("diff out: %q", out)
 	}
 	out, _ = h.mustRun("diff", "--json")
-	if !strings.Contains(out, `"kind": "changed"`) {
+	if !strings.Contains(out, `"kind": "changed"`) || !strings.Contains(out, `"old": "old"`) || !strings.Contains(out, `"new": "new"`) {
 		t.Fatal(out)
 	}
 	out, _ = h.mustRun("releases")

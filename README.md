@@ -23,7 +23,8 @@ envfront login                      # device flow; token goes to the OS keychain
 envfront key setup                  # one-time: your user key (passphrase + recovery key)
 envfront init                       # link an existing project: writes envfront.json
 
-envfront push --from .env.production        # update the draft
+envfront push --from .env.production        # replace the draft with a file
+envfront set API_URL=https://api.example.com   # or change single keys
 envfront diff                               # draft vs latest release
 envfront publish --env production           # sign locally, create release v(N+1)
 
@@ -53,36 +54,38 @@ The whole flow works without ever opening the dashboard, so a team that wants to
 
 ## Commands
 
-| Command                                                            | What it does                                                                              |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `login [--token T]`                                                | Device flow (or store a PAT). Token stored in OS keychain                                 |
-| `whoami`                                                           | Current user + orgs                                                                       |
-| `init [--org --team --project --env --force]`                      | Write `envfront.json`                                                                     |
-| `key setup`                                                        | Create your X25519 user key; prints the recovery key once                                 |
-| `key gen [--project] [--activate]`                                 | New Ed25519 signing key, registered + self-granted, added to `envfront.json`              |
-| `key grant <email>` / `key revoke <email>`                         | Wrap the signing key for a teammate / remove their grant                                  |
-| `key export [-o file]`                                             | Raw 32-byte seed for CI (`ENVFRONT_SIGNING_KEY`). Audit-logged                            |
-| `key rotate [--activate [--kid]] [--retire <kid>]`                 | Three-step rotation: new key + re-grants → activate → retire (see runbook)                |
-| `unlock [--ttl 15m]` / `lock`                                      | Cache / clear the decrypted user key                                                      |
-| `pull [--env] [--format env\|json] [-o] [--prefix]`                | Fetch latest from the CDN, verify, print                                                  |
-| `push [--env] --from .env`                                         | Update the draft (no publish)                                                             |
-| `diff [--env]`                                                     | Draft vs latest release                                                                   |
-| `publish [--env] [--from file] [-y] [--expires-days N] [--kid]`    | Sign + publish                                                                            |
-| `verify <envelope.json> [--public-key K]...`                       | Offline verification                                                                      |
-| `audit [--env]`                                                    | Download chain, verify every signature and link, compare with the local head              |
-| `run [--env] [--prefix] -- cmd...`                                 | Pull + verify, inject values into the child environment                                   |
-| `releases [--env] [--limit]`                                       | List releases (`--json` includes `issued_at` / `expires_at`)                              |
-| `project create --org O --name N [--slug] [--team] [--init]`       | New project; signing key generated locally, self-granted; `--init` writes `envfront.json` |
-| `project show`                                                     | Project, publish mode, signing keys with grant counts                                     |
-| `env list` / `env create <slug> [--protected]` / `env show [slug]` | Environments                                                                              |
-| `grant list [--kid]`                                               | Who holds which signing key                                                               |
-| `webhook list\|add <url>\|rm\|enable\|disable\|test\|deliveries`   | Publish webhooks (HMAC-signed generic, or Slack)                                          |
-| `token list` / `token revoke <id>`                                 | Your personal access tokens, incl. device-flow logins                                     |
-| `verify-webhook --secret S --signature H [--body B]`               | Check an `X-Envfront-Signature` header like a receiver would (exit 2 on fail)             |
-| `org list` / `org show [org]`                                      | Orgs; plan, limits, billing status, this month's usage (read-only)                        |
-| `team list [--org]` / `member list [--org]`                        | Teams, members with roles and user-key status (read-only)                                 |
-| `usage [--org] [--from --to]`                                      | Delivery requests / SSE peak / bytes per day and project                                  |
-| `audit-log [--org] [--from --to] [--format csv\|jsonl] [-o file]`  | Export the org audit log                                                                  |
+| Command                                                                            | What it does                                                                              |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `login [--token T]`                                                                | Device flow (or store a PAT). Token stored in OS keychain                                 |
+| `whoami`                                                                           | Current user + orgs                                                                       |
+| `init [--org --team --project --env --force]`                                      | Write `envfront.json`                                                                     |
+| `key setup`                                                                        | Create your X25519 user key; prints the recovery key once                                 |
+| `key gen [--project] [--activate]`                                                 | New Ed25519 signing key, registered + self-granted, added to `envfront.json`              |
+| `key grant <email>` / `key revoke <email>`                                         | Wrap the signing key for a teammate / remove their grant                                  |
+| `key export [-o file]`                                                             | Raw 32-byte seed for CI (`ENVFRONT_SIGNING_KEY`). Audit-logged                            |
+| `key rotate [--activate [--kid]] [--retire <kid>]`                                 | Three-step rotation: new key + re-grants → activate → retire (see runbook)                |
+| `unlock [--ttl 15m]` / `lock`                                                      | Cache / clear the decrypted user key                                                      |
+| `pull [--env] [--format env\|json] [-o] [--prefix]`                                | Fetch latest from the CDN, verify, print                                                  |
+| `push [--env] --from .env`                                                         | Replace the draft with a dotenv file (no publish)                                         |
+| `set [KEY=VALUE]... [--unset KEY]... [--env]`                                      | Change single keys of the draft, keep the rest (no publish)                               |
+| `diff [--env]`                                                                     | Draft vs latest release                                                                   |
+| `publish [--env] [--from file] [-y] [--expires-days N] [--kid] [--expect-draft D]` | Sign + publish. `--expect-draft`: only if the draft still has this digest (`diff --json`) |
+| `verify <envelope.json> [--public-key K]...`                                       | Offline verification                                                                      |
+| `audit [--env]`                                                                    | Download chain, verify every signature and link, compare with the local head              |
+| `run [--env] [--prefix] -- cmd...`                                                 | Pull + verify, inject values into the child environment                                   |
+| `releases [--env] [--limit]`                                                       | List releases (`--json` includes `issued_at` / `expires_at`)                              |
+| `project create --org O --name N [--slug] [--team] [--init]`                       | New project; signing key generated locally, self-granted; `--init` writes `envfront.json` |
+| `project show`                                                                     | Project, publish mode, signing keys with grant counts                                     |
+| `env list` / `env create <slug> [--protected]` / `env show [slug]`                 | Environments                                                                              |
+| `grant list [--kid]`                                                               | Who holds which signing key                                                               |
+| `webhook list\|add <url>\|rm\|enable\|disable\|test\|deliveries`                   | Publish webhooks (HMAC-signed generic, or Slack)                                          |
+| `token list` / `token revoke <id>`                                                 | Your personal access tokens, incl. device-flow logins                                     |
+| `verify-webhook --secret S --signature H [--body B]`                               | Check an `X-Envfront-Signature` header like a receiver would (exit 2 on fail)             |
+| `org list` / `org show [org]`                                                      | Orgs; plan, limits, billing status, this month's usage (read-only)                        |
+| `team list [--org]` / `member list [--org]`                                        | Teams, members with roles and user-key status (read-only)                                 |
+| `usage [--org] [--from --to]`                                                      | Delivery requests / SSE peak / bytes per day and project                                  |
+| `audit-log [--org] [--from --to] [--format csv\|jsonl] [-o file]`                  | Export the org audit log                                                                  |
+| `mcp [--read-only] [--allow-publish]`                                              | Model Context Protocol server on stdio for AI coding agents                               |
 
 Global flags: `--api`, `--cdn`, `--config`, `--json`, `--no-color`, `--strict` (default on when `CI=true`).
 
@@ -100,6 +103,34 @@ Environment variables:
 | `ENVFRONT_API_URL`, `ENVFRONT_CDN_URL` | Override `envfront.json` URLs                                                                              |
 | `ENVFRONT_HOME`                        | State dir (default `~/.envfront`): `heads.json`, fallback credentials                                      |
 | `ENVFRONT_KEYSTORE`                    | `file` forces the 0600 file backend instead of the OS keychain                                             |
+
+## AI coding agents
+
+`envfront mcp` serves the linked project to an agent (Claude Code, Cursor, Codex, Gemini CLI, VS Code, ...) over the Model Context Protocol on stdio:
+
+```sh
+claude mcp add --transport stdio envfront -- envfront mcp
+```
+
+```json
+{ "mcpServers": { "envfront": { "command": "envfront", "args": ["mcp"] } } }
+```
+
+| Tool                                            | What it does                                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `status`, `values`, `diff`, `releases`, `audit` | Read: project and login, published values (verified), draft diff, history, chain      |
+| `set`                                           | Edit single keys of the draft. Off with `--read-only`                                 |
+| `publish`                                       | Only with `--allow-publish`, only unprotected environments, only with an unlocked key |
+
+A draft is not live, so by default the agent prepares a change and you run `envfront publish`. The passphrase, the signing key and the token never pass through the model: the commands behind the tools cannot prompt. With `--allow-publish`, unlock first (`envfront unlock`) and `envfront lock` when done; `publish` takes the `draft_digest` of the diff you were shown and refuses a draft that changed since.
+
+[`skills/envfront`](skills/envfront) is an [Agent Skill](https://agentskills.io) that teaches an agent the SDK wiring, the CLI and the rules. Claude Code installs skill and MCP server together:
+
+```
+/plugin install envfront --marketplace envfront/cli
+```
+
+Other agents: `npx skills add envfront/cli`, or copy the folder into the agent's skills directory. Details: <https://envfront.app/docs/agents.md>.
 
 ## Key rotation runbook
 

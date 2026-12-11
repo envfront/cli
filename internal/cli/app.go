@@ -50,6 +50,10 @@ type App struct {
 
 	UI *ui.UI
 
+	// NoPrompt makes a command fail where it would ask on the terminal. Set for
+	// commands the MCP server runs: nothing may be asked through the model.
+	NoPrompt bool
+
 	// global flags
 	apiFlag    string
 	cdnFlag    string
@@ -81,7 +85,10 @@ func (e *exitError) Unwrap() error { return e.err }
 func verificationErr(err error) error { return &exitError{code: ExitVerification, err: err} }
 
 // Run executes args and returns the process exit code.
-func Run(args []string, a *App) int {
+func Run(args []string, a *App) int { return RunContext(context.Background(), args, a) }
+
+// RunContext is Run with a context for the command (cmd.Context()).
+func RunContext(ctx context.Context, args []string, a *App) int {
 	if a.UI == nil {
 		a.UI = ui.New(a.In, a.Out, a.Err)
 	}
@@ -99,7 +106,7 @@ func Run(args []string, a *App) int {
 	root.SetIn(a.In)
 	root.SetOut(a.Out)
 	root.SetErr(a.Err)
-	err := root.Execute()
+	err := root.ExecuteContext(ctx)
 	if err == nil {
 		return ExitOK
 	}
@@ -163,10 +170,11 @@ func (a *App) Root() *cobra.Command {
 	root.AddCommand(
 		a.cmdLogin(), a.cmdWhoami(), a.cmdInit(),
 		a.cmdKey(), a.cmdUnlock(), a.cmdLock(),
-		a.cmdPull(), a.cmdPush(), a.cmdDiff(), a.cmdPublish(),
+		a.cmdPull(), a.cmdPush(), a.cmdSet(), a.cmdDiff(), a.cmdPublish(),
 		a.cmdVerify(), a.cmdAudit(), a.cmdRun(), a.cmdReleases(),
 		a.cmdProject(), a.cmdEnvs(), a.cmdGrant(), a.cmdWebhook(), a.cmdToken(), a.cmdVerifyWebhook(),
 		a.cmdOrg(), a.cmdTeam(), a.cmdMember(), a.cmdUsage(), a.cmdAuditLog(),
+		a.cmdMCP(),
 	)
 	return root
 }
@@ -330,6 +338,9 @@ func (a *App) userKey(ctx context.Context, c *api.Client, apiURL string, forcePr
 	}
 	pass := a.Getenv("ENVFRONT_PASSPHRASE")
 	if pass == "" {
+		if a.NoPrompt {
+			return nil, errors.New("your user key is locked and this session cannot ask for the passphrase: run `envfront unlock` in a terminal, then retry")
+		}
 		pass, err = a.UI.Password("Key passphrase: ")
 		if err != nil {
 			return nil, err
