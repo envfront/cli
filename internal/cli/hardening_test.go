@@ -49,7 +49,7 @@ func TestInsecureURLWarning(t *testing.T) {
 func TestInsecureURLHelper(t *testing.T) {
 	cases := map[string]bool{
 		"http://localhost:8080": false, "http://127.0.0.1:8080": false, "http://[::1]:8080": false, "http://api.localhost": false,
-		"https://api.feenv.dev": false, "http://api.feenv.dev": true, "http://10.0.0.5": true,
+		"https://api.envfront.app": false, "http://api.envfront.app": true, "http://10.0.0.5": true,
 	}
 	for u, want := range cases {
 		if got := insecureURL(u); got != want {

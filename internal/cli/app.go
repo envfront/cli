@@ -143,7 +143,7 @@ func (a *App) Root() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "feenv",
 		Short:         "feenv: signed runtime env for frontends",
-		Long:          "feenv signs your frontend env with a key only your team holds and delivers it at runtime.\nDocs: https://feenv.dev/docs",
+		Long:          "feenv signs your frontend env with a key only your team holds and delivers it at runtime.\nDocs: https://envfront.app/docs",
 		Version:       Version,
 		SilenceUsage:  true,
 		SilenceErrors: true,

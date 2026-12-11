@@ -1,6 +1,6 @@
 # frontend-env-cli
 
-`feenv`: the CLI for [feenv](https://feenv.dev), signed runtime env for frontends. Sign releases locally with a key only your team holds, publish from CI, pull verified values for local dev, and audit the release chain.
+`feenv`: the CLI for [feenv](https://envfront.app), signed runtime env for frontends. Sign releases locally with a key only your team holds, publish from CI, pull verified values for local dev, and audit the release chain.
 
 Design: `../frontend-env-plan` (`07-cli.md`, `03-security-model.md`, `10-api-contract.md`).
 
@@ -53,36 +53,36 @@ The whole flow works without ever opening the dashboard, so a team that wants to
 
 ## Commands
 
-| Command                                                           | What it does                                                                 |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `login [--token T]`                                               | Device flow (or store a PAT). Token stored in OS keychain                     |
-| `whoami`                                                          | Current user + orgs                                                          |
-| `init [--org --team --project --env --force]`                     | Write `feenv.json`                                                           |
-| `key setup`                                                       | Create your X25519 user key; prints the recovery key once                    |
-| `key gen [--project] [--activate]`                                | New Ed25519 signing key, registered + self-granted, added to `feenv.json`    |
-| `key grant <email>` / `key revoke <email>`                        | Wrap the signing key for a teammate / remove their grant                     |
-| `key export [-o file]`                                            | Raw 32-byte seed for CI (`FEENV_SIGNING_KEY`). Audit-logged                  |
-| `key rotate [--activate [--kid]] [--retire <kid>]`                | Three-step rotation: new key + re-grants → activate → retire (see runbook)   |
-| `unlock [--ttl 15m]` / `lock`                                     | Cache / clear the decrypted user key                                         |
-| `pull [--env] [--format env\|json] [-o] [--prefix]`               | Fetch latest from the CDN, verify, print                                     |
-| `push [--env] --from .env`                                        | Update the draft (no publish)                                                |
-| `diff [--env]`                                                    | Draft vs latest release                                                      |
-| `publish [--env] [--from file] [-y] [--expires-days N] [--kid]`   | Sign + publish                                                               |
-| `verify <envelope.json> [--public-key K]...`                      | Offline verification                                                         |
-| `audit [--env]`                                                   | Download chain, verify every signature and link, compare with the local head |
-| `run [--env] [--prefix] -- cmd...`                                | Pull + verify, inject values into the child environment                      |
-| `releases [--env] [--limit]`                                      | List releases (`--json` includes `issued_at` / `expires_at`)                 |
-| `project create --org O --name N [--slug] [--team] [--init]`     | New project; signing key generated locally, self-granted; `--init` writes `feenv.json` |
-| `project show`                                                    | Project, publish mode, signing keys with grant counts                        |
-| `env list` / `env create <slug> [--protected]` / `env show [slug]`| Environments                                                                 |
-| `grant list [--kid]`                                              | Who holds which signing key                                                  |
-| `webhook list\|add <url>\|rm\|enable\|disable\|test\|deliveries` | Publish webhooks (HMAC-signed generic, or Slack)                         |
-| `token list` / `token revoke <id>`                                | Your personal access tokens, incl. device-flow logins                        |
-| `verify-webhook --secret S --signature H [--body B]`              | Check an `X-Feenv-Signature` header like a receiver would (exit 2 on fail)   |
-| `org list` / `org show [org]`                                     | Orgs; plan, limits, billing status, this month's usage (read-only)           |
-| `team list [--org]` / `member list [--org]`                       | Teams, members with roles and user-key status (read-only)                    |
-| `usage [--org] [--from --to]`                                     | Delivery requests / SSE peak / bytes per day and project                     |
-| `audit-log [--org] [--from --to] [--format csv\|jsonl] [-o file]`| Export the org audit log                                                     |
+| Command                                                            | What it does                                                                           |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `login [--token T]`                                                | Device flow (or store a PAT). Token stored in OS keychain                              |
+| `whoami`                                                           | Current user + orgs                                                                    |
+| `init [--org --team --project --env --force]`                      | Write `feenv.json`                                                                     |
+| `key setup`                                                        | Create your X25519 user key; prints the recovery key once                              |
+| `key gen [--project] [--activate]`                                 | New Ed25519 signing key, registered + self-granted, added to `feenv.json`              |
+| `key grant <email>` / `key revoke <email>`                         | Wrap the signing key for a teammate / remove their grant                               |
+| `key export [-o file]`                                             | Raw 32-byte seed for CI (`FEENV_SIGNING_KEY`). Audit-logged                            |
+| `key rotate [--activate [--kid]] [--retire <kid>]`                 | Three-step rotation: new key + re-grants → activate → retire (see runbook)             |
+| `unlock [--ttl 15m]` / `lock`                                      | Cache / clear the decrypted user key                                                   |
+| `pull [--env] [--format env\|json] [-o] [--prefix]`                | Fetch latest from the CDN, verify, print                                               |
+| `push [--env] --from .env`                                         | Update the draft (no publish)                                                          |
+| `diff [--env]`                                                     | Draft vs latest release                                                                |
+| `publish [--env] [--from file] [-y] [--expires-days N] [--kid]`    | Sign + publish                                                                         |
+| `verify <envelope.json> [--public-key K]...`                       | Offline verification                                                                   |
+| `audit [--env]`                                                    | Download chain, verify every signature and link, compare with the local head           |
+| `run [--env] [--prefix] -- cmd...`                                 | Pull + verify, inject values into the child environment                                |
+| `releases [--env] [--limit]`                                       | List releases (`--json` includes `issued_at` / `expires_at`)                           |
+| `project create --org O --name N [--slug] [--team] [--init]`       | New project; signing key generated locally, self-granted; `--init` writes `feenv.json` |
+| `project show`                                                     | Project, publish mode, signing keys with grant counts                                  |
+| `env list` / `env create <slug> [--protected]` / `env show [slug]` | Environments                                                                           |
+| `grant list [--kid]`                                               | Who holds which signing key                                                            |
+| `webhook list\|add <url>\|rm\|enable\|disable\|test\|deliveries`   | Publish webhooks (HMAC-signed generic, or Slack)                                       |
+| `token list` / `token revoke <id>`                                 | Your personal access tokens, incl. device-flow logins                                  |
+| `verify-webhook --secret S --signature H [--body B]`               | Check an `X-Feenv-Signature` header like a receiver would (exit 2 on fail)             |
+| `org list` / `org show [org]`                                      | Orgs; plan, limits, billing status, this month's usage (read-only)                     |
+| `team list [--org]` / `member list [--org]`                        | Teams, members with roles and user-key status (read-only)                              |
+| `usage [--org] [--from --to]`                                      | Delivery requests / SSE peak / bytes per day and project                               |
+| `audit-log [--org] [--from --to] [--format csv\|jsonl] [-o file]`  | Export the org audit log                                                               |
 
 Global flags: `--api`, `--cdn`, `--config`, `--json`, `--no-color`, `--strict` (default on when `CI=true`).
 
@@ -92,14 +92,14 @@ Global flags: `--api`, `--cdn`, `--config`, `--json`, `--no-color`, `--strict` (
 
 Environment variables:
 
-| Var                              | Purpose                                                             |
-| -------------------------------- | ------------------------------------------------------------------- |
+| Var                              | Purpose                                                                                                    |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `FEENV_TOKEN`                    | PAT; overrides the keychain. Scopes: `read`, `write`, `publish`, `admin` (device-flow logins get all four) |
-| `FEENV_SIGNING_KEY`              | Raw Ed25519 seed (base64url / base64 / hex). Skips user key + grants |
-| `FEENV_PASSPHRASE`               | Key passphrase for non-interactive use                              |
-| `FEENV_API_URL`, `FEENV_CDN_URL` | Override `feenv.json` URLs                                          |
-| `FEENV_HOME`                     | State dir (default `~/.feenv`): `heads.json`, fallback credentials  |
-| `FEENV_KEYSTORE`                 | `file` forces the 0600 file backend instead of the OS keychain      |
+| `FEENV_SIGNING_KEY`              | Raw Ed25519 seed (base64url / base64 / hex). Skips user key + grants                                       |
+| `FEENV_PASSPHRASE`               | Key passphrase for non-interactive use                                                                     |
+| `FEENV_API_URL`, `FEENV_CDN_URL` | Override `feenv.json` URLs                                                                                 |
+| `FEENV_HOME`                     | State dir (default `~/.feenv`): `heads.json`, fallback credentials                                         |
+| `FEENV_KEYSTORE`                 | `file` forces the 0600 file backend instead of the OS keychain                                             |
 
 ## Key rotation runbook
 

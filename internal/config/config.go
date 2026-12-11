@@ -13,8 +13,8 @@ import (
 
 const (
 	FileName      = "feenv.json"
-	DefaultAPIURL = "https://api.feenv.dev"
-	DefaultCDNURL = "https://cdn.feenv.dev"
+	DefaultAPIURL = "https://api.envfront.app"
+	DefaultCDNURL = "https://cdn.envfront.app"
 )
 
 var ErrNotFound = errors.New("feenv.json not found (run `feenv init`)")

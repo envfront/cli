@@ -32,7 +32,7 @@ brews:
       # is still rendered into dist/ but not uploaded.
       token: "{{ envOrDefault \"HOMEBREW_TAP_TOKEN\" \"\" }}"
     skip_upload: "{{ if envOrDefault \"HOMEBREW_TAP_TOKEN\" \"\" }}false{{ else }}true{{ end }}"
-    homepage: https://feenv.dev
+    homepage: https://envfront.app
     description: Signed runtime env for frontends
     license: MIT
     test:
