@@ -112,6 +112,11 @@ func TestProjectCreate(t *testing.T) {
 	if code != 1 || !strings.Contains(errs, "hint:") || !strings.Contains(errs, "scope admin") {
 		t.Fatalf("got %d %s", code, errs)
 	}
+	h.f.createProjectErr = &fakeErr{status: 403, code: "org_2fa_required"}
+	code, _, errs = h.run("project", "create", "--org", "acme", "--name", "Fifth")
+	if code != 1 || !strings.Contains(errs, "hint: turn on two-factor authentication") {
+		t.Fatalf("got %d %s", code, errs)
+	}
 	h.f.createProjectErr = nil
 	// the fresh project can be published to right away via the self-grant
 	// (fake only serves releases for prj_01TEST, so just check the signer resolves)

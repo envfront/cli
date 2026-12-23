@@ -131,6 +131,8 @@ func hint(err error) string {
 		return "project is in CLI-only mode: this needs a PAT (envfront login); browser sessions are refused"
 	case api.IsCode(err, "session_required"):
 		return "this change needs a browser session (dashboard); tokens are not allowed to make it"
+	case api.IsCode(err, "org_2fa_required"):
+		return "turn on two-factor authentication for your account in the dashboard (Account → Two-factor authentication); this token then works again"
 	case api.IsCode(err, "key_active"):
 		return "that is the active signing key; activate another key first (envfront key rotate --activate)"
 	case api.IsCode(err, "draft_conflict"):
