@@ -14,10 +14,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # only while envfront/bundle is private, see ci.yml
-      - uses: ./.github/actions/bundle-access
-        with:
-          key: ${{ secrets.ENVFRONT_BUNDLE_DEPLOY_KEY }}
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
