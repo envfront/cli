@@ -35,7 +35,7 @@ Look for `envfront.json` (search upward from the working directory). Then:
 
 Prefer the MCP tools when the server is connected; they run the same CLI code. Without `--env` everything uses `environments.default` of `envfront.json`.
 
-- No CLI: `brew install envfront/tap/envfront` or `go install github.com/envfront/cli/cmd/envfront@latest`.
+- No CLI: `go install github.com/envfront/cli/cmd/envfront@latest` (Go 1.27 or newer).
 - "not logged in": ask the developer to run `envfront login`.
 - No `envfront.json`: the developer runs `envfront init` (existing project) or `envfront project create --org <org> --name "<name>" --init` (new one; needs `envfront key setup` once per account).
 

@@ -1,6 +1,6 @@
 # CLI cheat sheet
 
-Install: `brew install envfront/tap/envfront` or `go install github.com/envfront/cli/cmd/envfront@latest`.
+Install: `go install github.com/envfront/cli/cmd/envfront@latest` (Go 1.27 or newer).
 
 Global flags: `--json` (machine-readable output), `--config <path>` (default: search upward for `envfront.json`), `--api`, `--cdn`, `--strict` (exit `2` on trust warnings; on by default when `CI=true`), `--no-color`.
 
@@ -50,7 +50,9 @@ Global flags: `--json` (machine-readable output), `--config <path>` (default: se
 ## Publishing from CI
 
 ```yaml
-- uses: envfront/setup@v1
+- uses: actions/setup-go@v7
+  with: { go-version: stable }
+- run: go install github.com/envfront/cli/cmd/envfront@latest
 - run: envfront publish --env production --from .env.production -y
   env:
     ENVFRONT_TOKEN: ${{ secrets.ENVFRONT_TOKEN }}             # token with scope "publish"

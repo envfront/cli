@@ -7,13 +7,7 @@ Docs: <https://envfront.app/docs>. The release format and key formats it signs a
 ## Install
 
 ```sh
-# Homebrew
-brew install envfront/tap/envfront
-
-# Go
-go install github.com/envfront/cli/cmd/envfront@latest
-
-# Binary: https://github.com/envfront/cli/releases (verify checksums.txt)
+go install github.com/envfront/cli/cmd/envfront@latest   # needs Go 1.27 or newer
 ```
 
 ## Quickstart
@@ -130,7 +124,7 @@ A draft is not live, so by default the agent prepares a change and you run `envf
 /plugin install envfront --marketplace envfront/cli
 ```
 
-Other agents: `npx skills add envfront/cli`, or copy the folder into the agent's skills directory. Details: <https://envfront.app/docs/agents.md>.
+Other agents: `npx skills add envfront/cli`, or copy the folder into the agent's skills directory. Details: <https://envfront.app/docs/agents>.
 
 ## Key rotation runbook
 
@@ -172,7 +166,9 @@ envfront verify-webhook --secret "$ENVFRONT_WEBHOOK_SECRET" --signature "$SIG" -
 Publishing from a pipeline:
 
 ```yaml
-- uses: envfront/setup@v1          # downloads the binary, verifies checksums.txt
+- uses: actions/setup-go@v7
+  with: { go-version: stable }
+- run: go install github.com/envfront/cli/cmd/envfront@latest
 - run: envfront publish --env production --from .env.production -y
   env:
     ENVFRONT_TOKEN: ${{ secrets.ENVFRONT_TOKEN }}             # PAT with scope "publish"
