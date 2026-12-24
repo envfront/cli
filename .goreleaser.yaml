@@ -24,19 +24,8 @@ archives:
 checksum:
   name_template: checksums.txt
   algorithm: sha256
-brews:
-  - repository:
-      owner: envfront
-      name: homebrew-tap
-      # Pushing the formula needs HOMEBREW_TAP_TOKEN; without it the formula
-      # is still rendered into dist/ but not uploaded.
-      token: "{{ envOrDefault \"HOMEBREW_TAP_TOKEN\" \"\" }}"
-    skip_upload: "{{ if envOrDefault \"HOMEBREW_TAP_TOKEN\" \"\" }}false{{ else }}true{{ end }}"
-    homepage: https://envfront.app
-    description: Signed runtime env for frontends
-    license: MIT
-    test: |
-      system "#{bin}/envfront --version"
+# Homebrew: nothing is pushed from here. github.com/envfront/homebrew-tap holds the formula, which builds the
+# tagged source of this repository; that repository's CI builds and attests the bottles.
 release:
   draft: true
   prerelease: auto

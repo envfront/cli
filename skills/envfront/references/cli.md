@@ -1,6 +1,6 @@
 # CLI cheat sheet
 
-Install: `go install github.com/envfront/cli/cmd/envfront@latest` (Go 1.27 or newer).
+Install: `brew install envfront/tap/envfront` (macOS, Linux), or `go install github.com/envfront/cli/cmd/envfront@latest` (Go 1.27 or newer).
 
 Global flags: `--json` (machine-readable output), `--config <path>` (default: search upward for `envfront.json`), `--api`, `--cdn`, `--strict` (exit `2` on trust warnings; on by default when `CI=true`), `--no-color`.
 
