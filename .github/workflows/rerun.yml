@@ -1,0 +1,47 @@
+# GitHub is short of hosted macOS arm64 runners: a job waits 15 minutes, is cancelled without having started ("The job
+# was not acquired by Runner of type hosted") and the run fails. This runs such jobs again until one gets a runner.
+# A job that started and then failed is left alone.
+#
+# `workflow_run` runs with this repository's token even for a pull request from a fork. That is safe here: nothing is
+# checked out and nothing from the run is executed; the job only reads the run's job list and asks for a re-run.
+name: rerun jobs that got no runner
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+
+jobs:
+  rerun:
+    # 10 attempts: up to two and a half hours of waiting, 15 minutes at a time.
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 10
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Re-run the failed jobs if none of them started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          # jq: "rerun: ..." when every job that did not pass has no runner and no steps, else "leave: ..."
+          VERDICT: |
+            [.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")] as $failed
+            | [$failed[] | select((.runner_id // 0) == 0 and (.steps | length) == 0)] as $unstarted
+            | if ($failed | length) > 0 and ($failed | length) == ($unstarted | length)
+              then "rerun: " + ([$unstarted[].name] | join(", "))
+              else "leave: " + ([$failed[] | "\(.name) (\(.conclusion))"] | join(", "))
+              end
+        run: |
+          verdict=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" --jq "$VERDICT")
+          echo "attempt $ATTEMPT: $verdict"
+          case "$verdict" in
+            rerun:*) gh run rerun "$RUN_ID" --failed ;;
+          esac

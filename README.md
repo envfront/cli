@@ -180,7 +180,7 @@ Publishing from a pipeline:
 
 Gate deploys on the chain: `envfront audit` exits 2 if the server's history no longer matches what this machine saw before. With `CI=true` the CLI is also strict about `publish_via` (exit 2 if the project was switched away from CLI-only mode).
 
-This repo's own CI (`.github/workflows/ci.yml`) runs gofmt/vet/test on Linux and macOS and a `goreleaser --snapshot` build; `release.yml` drafts a GitHub release with the binaries on `v*` tags. The Homebrew formula is not pushed from here: [`envfront/homebrew-tap`](https://github.com/envfront/homebrew-tap) picks up the new tag and builds it from source.
+This repo's own CI (`.github/workflows/ci.yml`) runs gofmt/vet/test on Linux and macOS and a `goreleaser --snapshot` build; `rerun.yml` runs a job again when GitHub gave it no runner (its hosted macOS runners are short); `release.yml` drafts a GitHub release with the binaries on `v*` tags. The Homebrew formula is not pushed from here: [`envfront/homebrew-tap`](https://github.com/envfront/homebrew-tap) picks up the new tag and builds it from source.
 
 ## Exit codes
 
